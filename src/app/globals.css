@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --canvas-white: #ffffff;
+  --mint-wash: #e6f3ee;
+  --mint-soft: #f3f8f6;
+  --forest-deep: #0e3b31;
+  --teal-accent: #0f5c4d;
+  --ink-primary: #11221e;
+  --ink-muted: #4a5e58;
+  --hairline: rgba(17, 34, 30, 0.1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--canvas-white);
+  color: var(--ink-primary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  letter-spacing: -0.005em;
+  word-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  letter-spacing: -0.02em;
+  word-spacing: 0.02em;
+  line-height: 1.15;
+  text-transform: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-lift {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .card-lift {
+    transition: none;
+  }
+  .card-lift:hover {
+    transform: none;
+  }
+}
