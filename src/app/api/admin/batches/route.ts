@@ -10,7 +10,12 @@ import {
   studioSlots,
 } from "@/db/schema";
 import { requireInstructor } from "@/lib/auth";
-import { getStudioTodayIso } from "@/lib/dates";
+import {
+  defaultScheduledDaysForSlot,
+  getStudioTodayIso,
+  resolveBatchScheduledDays,
+  sortWeekdayCodes,
+} from "@/lib/dates";
 import { adminBatchSchema } from "@/lib/validation";
 
 export async function GET() {
@@ -43,9 +48,11 @@ export async function GET() {
       ).length;
       return {
         ...b,
+        scheduledDays: resolveBatchScheduledDays(b.scheduledDays, slot?.dayGroup),
         courseTitle: course?.title ?? "General Aari Track",
         slotLabel: slot?.label ?? "Flexible",
         slotTimeRange: slot?.timeRange ?? "",
+        slotDayGroup: slot?.dayGroup ?? "weekday",
         enrolledCount,
         presentTodayCount,
       };
@@ -69,6 +76,15 @@ export async function POST(request: Request) {
 
   const db = getDb();
   const data = parsed.data;
+  const [slot] = data.slotId
+    ? await db.select().from(studioSlots).where(eq(studioSlots.id, data.slotId)).limit(1)
+    : [];
+
+  const scheduledDays =
+    data.scheduledDays && data.scheduledDays.length > 0
+      ? sortWeekdayCodes(data.scheduledDays)
+      : defaultScheduledDaysForSlot(slot?.dayGroup);
+
   const suffix = crypto.randomInt(100, 999);
   const batchCode = `SAA-BAT-${suffix}`;
 
@@ -81,6 +97,7 @@ export async function POST(request: Request) {
       slotId: data.slotId ?? null,
       learningMode: data.learningMode,
       instructorName: data.instructorName,
+      scheduledDays,
       startDate: data.startDate,
       endDate: data.endDate || null,
       maxCapacity: data.maxCapacity,

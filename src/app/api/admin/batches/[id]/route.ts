@@ -10,7 +10,11 @@ import {
   studioSlots,
 } from "@/db/schema";
 import { requireInstructor } from "@/lib/auth";
-import { getStudioTodayIso } from "@/lib/dates";
+import {
+  getStudioTodayIso,
+  resolveBatchScheduledDays,
+  sortWeekdayCodes,
+} from "@/lib/dates";
 import { adminBatchSchema } from "@/lib/validation";
 
 export async function GET(
@@ -71,15 +75,18 @@ export async function GET(
 
   const course = batch.courseId ? courseRows.find((c) => c.id === batch.courseId) : undefined;
   const slot = batch.slotId ? slotRows.find((s) => s.id === batch.slotId) : undefined;
+  const scheduledDays = resolveBatchScheduledDays(batch.scheduledDays, slot?.dayGroup);
 
   return NextResponse.json({
     todayIso: getStudioTodayIso(),
     batch: {
       ...batch,
+      scheduledDays,
       courseTitle: course?.title ?? "General Aari Track",
       courseFeeInr: course?.feeInr ?? 0,
       slotLabel: slot?.label ?? "Flexible",
       slotTimeRange: slot?.timeRange ?? "",
+      slotDayGroup: slot?.dayGroup ?? "weekday",
       enrolledCount: students.length,
     },
     students,
@@ -136,6 +143,7 @@ export async function PATCH(
   if (data.slotId !== undefined) patch.slotId = data.slotId;
   if (data.learningMode !== undefined) patch.learningMode = data.learningMode;
   if (data.instructorName !== undefined) patch.instructorName = data.instructorName;
+  if (data.scheduledDays !== undefined) patch.scheduledDays = sortWeekdayCodes(data.scheduledDays);
   if (data.startDate !== undefined) patch.startDate = data.startDate;
   if (data.endDate !== undefined) patch.endDate = data.endDate || null;
   if (data.maxCapacity !== undefined) patch.maxCapacity = data.maxCapacity;

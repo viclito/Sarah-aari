@@ -71,12 +71,17 @@ export async function POST(
         { status: 400 }
       );
     }
+    const [batchSlot] = batch.slotId
+      ? await db.select().from(studioSlots).where(eq(studioSlots.id, batch.slotId)).limit(1)
+      : [];
     const [updated] = await db
       .update(enrollments)
       .set({
         batchId,
         email: resolvedEmail,
         courseId: existing.courseId ?? batch.courseId,
+        preferredSlot: batchSlot ? `${batchSlot.label} (${batchSlot.timeRange})` : existing.preferredSlot,
+        admissionDate: data.admissionDate || getStudioTodayIso(),
         status: existing.status === "pending" ? "active" : existing.status,
       })
       .where(eq(enrollments.id, existing.id))

@@ -218,6 +218,10 @@ export const adminBatchSchema = z.object({
   slotId: z.number().int().positive().nullable().optional(),
   learningMode: z.enum(["Online Live", "Chennai Studio", "Hybrid"]).default("Hybrid"),
   instructorName: z.string().trim().min(2).max(120).default("Dyana Benjamin"),
+  scheduledDays: z
+    .array(z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]))
+    .min(1, "Select at least one class day")
+    .optional(),
   startDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format"),
   endDate: z
     .string()

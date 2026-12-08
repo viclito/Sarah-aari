@@ -6,9 +6,15 @@ import {
   enrollments,
   studentAttendance,
   studioBatches,
+  studioSlots,
 } from "@/db/schema";
 import { requireInstructor } from "@/lib/auth";
-import { getStudioTodayIso } from "@/lib/dates";
+import {
+  getIsoWeekdayCode,
+  getStudentEffectiveJoinDate,
+  getStudioTodayIso,
+  resolveBatchScheduledDays,
+} from "@/lib/dates";
 import { adminBulkAttendanceSchema, adminMarkAttendanceSchema } from "@/lib/validation";
 
 export async function POST(
@@ -41,6 +47,69 @@ export async function POST(
     );
   }
 
+  const db = getDb();
+  const [batch] = await db
+    .select()
+    .from(studioBatches)
+    .where(eq(studioBatches.id, batchId))
+    .limit(1);
+
+  if (!batch) {
+    return NextResponse.json({ error: "Batch not found" }, { status: 404 });
+  }
+
+  const [slot] = batch.slotId
+    ? await db.select().from(studioSlots).where(eq(studioSlots.id, batch.slotId)).limit(1)
+    : [];
+  const scheduledDays = resolveBatchScheduledDays(batch.scheduledDays, slot?.dayGroup);
+  const weekday = getIsoWeekdayCode(data.attendanceDate);
+
+  if (!scheduledDays.includes(weekday)) {
+    return NextResponse.json(
+      {
+        error: `No class scheduled on ${weekday} for this batch (scheduled days: ${scheduledDays.join(", ")}).`,
+      },
+      { status: 400 }
+    );
+  }
+
+  if (data.attendanceDate < batch.startDate) {
+    return NextResponse.json(
+      { error: `Batch starts on ${batch.startDate}; earlier dates are disabled.` },
+      { status: 400 }
+    );
+  }
+
+  if (batch.endDate && data.attendanceDate > batch.endDate) {
+    return NextResponse.json(
+      { error: `Batch ended on ${batch.endDate}; attendance cannot be marked after end date.` },
+      { status: 400 }
+    );
+  }
+
+  const [student] = await db
+    .select()
+    .from(enrollments)
+    .where(and(eq(enrollments.id, data.enrollmentId), eq(enrollments.batchId, batchId)))
+    .limit(1);
+
+  if (!student) {
+    return NextResponse.json(
+      { error: "Student is not enrolled in this batch" },
+      { status: 404 }
+    );
+  }
+
+  const studentJoinDate = getStudentEffectiveJoinDate(student, batch.startDate);
+  if (data.attendanceDate < studentJoinDate) {
+    return NextResponse.json(
+      {
+        error: `${student.studentName} joined on ${studentJoinDate}; attendance for previous dates is disabled.`,
+      },
+      { status: 400 }
+    );
+  }
+
   const isPastDate = data.attendanceDate < todayIso;
   const reasonCategory = (data.reasonCategory || "").trim();
   const customReason = (data.customReason || "").trim();
@@ -59,20 +128,6 @@ export async function POST(
     return NextResponse.json(
       { error: "Please write a brief custom reason (at least 3 characters) when selecting Other." },
       { status: 400 }
-    );
-  }
-
-  const db = getDb();
-  const [student] = await db
-    .select()
-    .from(enrollments)
-    .where(and(eq(enrollments.id, data.enrollmentId), eq(enrollments.batchId, batchId)))
-    .limit(1);
-
-  if (!student) {
-    return NextResponse.json(
-      { error: "Student is not enrolled in this batch" },
-      { status: 404 }
     );
   }
 
@@ -202,6 +257,35 @@ export async function PUT(
     return NextResponse.json({ error: "Batch not found" }, { status: 404 });
   }
 
+  const [slot] = batch.slotId
+    ? await db.select().from(studioSlots).where(eq(studioSlots.id, batch.slotId)).limit(1)
+    : [];
+  const scheduledDays = resolveBatchScheduledDays(batch.scheduledDays, slot?.dayGroup);
+  const weekday = getIsoWeekdayCode(data.attendanceDate);
+
+  if (!scheduledDays.includes(weekday)) {
+    return NextResponse.json(
+      {
+        error: `No class scheduled on ${weekday} for this batch (scheduled days: ${scheduledDays.join(", ")}).`,
+      },
+      { status: 400 }
+    );
+  }
+
+  if (data.attendanceDate < batch.startDate) {
+    return NextResponse.json(
+      { error: `Batch starts on ${batch.startDate}; cannot mark attendance before start date.` },
+      { status: 400 }
+    );
+  }
+
+  if (batch.endDate && data.attendanceDate > batch.endDate) {
+    return NextResponse.json(
+      { error: `Batch ended on ${batch.endDate}.` },
+      { status: 400 }
+    );
+  }
+
   const students = await db
     .select()
     .from(enrollments)
@@ -209,6 +293,17 @@ export async function PUT(
 
   if (students.length === 0) {
     return NextResponse.json({ error: "No students assigned to this batch yet" }, { status: 400 });
+  }
+
+  const eligibleStudents = students.filter(
+    (stu) => getStudentEffectiveJoinDate(stu, batch.startDate) <= data.attendanceDate
+  );
+
+  if (eligibleStudents.length === 0) {
+    return NextResponse.json(
+      { error: `No enrolled students had joined on or before ${data.attendanceDate}.` },
+      { status: 400 }
+    );
   }
 
   const existingRows = await db
@@ -227,7 +322,7 @@ export async function PUT(
   const actorName = actor.fullName || actor.email || "Studio Admin";
 
   let updatedCount = 0;
-  for (const stu of students) {
+  for (const stu of eligibleStudents) {
     const existing = existingMap.get(stu.id);
     if (existing && existing.status === data.status) {
       continue;
@@ -280,7 +375,7 @@ export async function PUT(
 
   return NextResponse.json({
     updatedCount,
-    totalStudents: students.length,
+    totalStudents: eligibleStudents.length,
     attendanceDate: data.attendanceDate,
     status: data.status,
   });

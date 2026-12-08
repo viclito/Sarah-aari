@@ -17,7 +17,7 @@ import {
   users,
 } from "@/db/schema";
 import { hasAdminPermission, isSuperAdminUser, requireInstructor } from "@/lib/auth";
-import { getStudioTodayIso } from "@/lib/dates";
+import { getStudioTodayIso, resolveBatchScheduledDays } from "@/lib/dates";
 
 export async function GET() {
   const auth = await requireInstructor();
@@ -147,6 +147,7 @@ export async function GET() {
           const slot = b.slotId ? slotMap.get(b.slotId) : undefined;
           return {
             ...b,
+            scheduledDays: resolveBatchScheduledDays(b.scheduledDays, slot?.dayGroup),
             courseTitle: course?.title ?? "General Aari Track",
             slotLabel: slot?.label ?? "Flexible",
             slotTimeRange: slot?.timeRange ?? "",

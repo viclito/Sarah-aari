@@ -28,9 +28,16 @@ import type {
 } from "@/db/schema";
 import {
   addDaysIso,
+  defaultScheduledDaysForSlot,
   formatShortDate,
   formatWeekdayShort,
+  getIsoWeekdayCode,
+  getStudentEffectiveJoinDate,
   getWeekDatesMonToSun,
+  resolveBatchScheduledDays,
+  sortWeekdayCodes,
+  WEEKDAY_CODES,
+  type WeekdayCode,
 } from "@/lib/dates";
 import { ATTENDANCE_CORRECTION_REASONS } from "@/lib/roles";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -43,6 +50,7 @@ interface EnrichedBatch extends StudioBatch {
   courseFeeInr: number;
   slotLabel: string;
   slotTimeRange: string;
+  slotDayGroup?: string;
   enrolledCount: number;
 }
 
@@ -130,6 +138,20 @@ export function BatchDetailClient({
     return getWeekDatesMonToSun(anchorDate);
   }, [anchorDate]);
 
+  const scheduledDays = useMemo(
+    () =>
+      resolveBatchScheduledDays(
+        payload?.batch.scheduledDays,
+        payload?.batch.slotDayGroup
+      ),
+    [payload?.batch.scheduledDays, payload?.batch.slotDayGroup]
+  );
+
+  const visibleWeekDates = useMemo(
+    () => weekDates.filter((d) => scheduledDays.includes(getIsoWeekdayCode(d))),
+    [weekDates, scheduledDays]
+  );
+
   const attendanceMap = useMemo(() => {
     const map = new Map<string, StudentAttendanceRow>();
     for (const row of payload?.attendance ?? []) {
@@ -151,8 +173,15 @@ export function BatchDetailClient({
       number,
       { present: number; late: number; absent: number; excused: number; total: number; pct: number | null }
     >();
+    const batchStart = payload?.batch.startDate;
     for (const stu of payload?.students ?? []) {
-      const rows = (payload?.attendance ?? []).filter((a) => a.enrollmentId === stu.id);
+      const joinDate = getStudentEffectiveJoinDate(stu, batchStart);
+      const rows = (payload?.attendance ?? []).filter(
+        (a) =>
+          a.enrollmentId === stu.id &&
+          a.attendanceDate >= joinDate &&
+          scheduledDays.includes(getIsoWeekdayCode(a.attendanceDate))
+      );
       const present = rows.filter((a) => a.status === "present").length;
       const late = rows.filter((a) => a.status === "late").length;
       const absent = rows.filter((a) => a.status === "absent").length;
@@ -162,7 +191,7 @@ export function BatchDetailClient({
       stats.set(stu.id, { present, late, absent, excused, total, pct });
     }
     return stats;
-  }, [payload?.students, payload?.attendance]);
+  }, [payload?.students, payload?.attendance, payload?.batch.startDate, scheduledDays]);
 
   async function submitAttendance(
     student: Enrollment,
@@ -205,6 +234,22 @@ export function BatchDetailClient({
     if (!payload) return;
     if (dateIso > payload.todayIso) {
       onGlobalError("Future date attendance cannot be marked ahead of time.");
+      return;
+    }
+    const weekday = getIsoWeekdayCode(dateIso);
+    if (!scheduledDays.includes(weekday)) {
+      onGlobalError(`No class scheduled on ${weekday} for this batch.`);
+      return;
+    }
+    const studentJoinDate = getStudentEffectiveJoinDate(student, payload.batch.startDate);
+    if (dateIso < studentJoinDate) {
+      onGlobalError(
+        `${student.studentName} joined on ${formatShortDate(studentJoinDate)}. Dates before joining are disabled.`
+      );
+      return;
+    }
+    if (payload.batch.endDate && dateIso > payload.batch.endDate) {
+      onGlobalError(`Batch ended on ${formatShortDate(payload.batch.endDate)}.`);
       return;
     }
     const existing = attendanceMap.get(`${student.id}_${dateIso}`);
@@ -338,6 +383,10 @@ export function BatchDetailClient({
 
   const { batch, students, auditLogs, unassignedEnrollments, courses, slots, todayIso } = payload;
   const isBatchFull = students.length >= batch.maxCapacity;
+  const isTodayScheduled =
+    scheduledDays.includes(getIsoWeekdayCode(todayIso)) &&
+    todayIso >= batch.startDate &&
+    (!batch.endDate || todayIso <= batch.endDate);
   const presentTodayCount = students.filter((s) => {
     const row = attendanceMap.get(`${s.id}_${todayIso}`);
     return row?.status === "present" || row?.status === "late";
@@ -367,7 +416,9 @@ export function BatchDetailClient({
             </div>
             <p className="truncate text-[11px] text-[#CFE7DF]">
               {batch.courseTitle} · {batch.slotLabel}
-              {batch.slotTimeRange ? ` (${batch.slotTimeRange})` : ""} · {batch.learningMode}
+              {batch.slotTimeRange ? ` (${batch.slotTimeRange})` : ""} · Days:{" "}
+              <strong className="text-white">{scheduledDays.join(", ")}</strong> ·{" "}
+              {batch.learningMode}
             </p>
           </div>
         </div>
@@ -463,7 +514,8 @@ export function BatchDetailClient({
                 Daily Checkbox Register
               </h3>
               <span className="text-[11px] text-[#4A5E58]">
-                Today: {formatShortDate(todayIso)} · Past dates require reason
+                {scheduledDays.join(", ")} · Today: {formatShortDate(todayIso)}
+                {!isTodayScheduled ? " (Off day)" : ""} · Pre-join &amp; off days disabled
               </span>
             </div>
 
@@ -497,7 +549,7 @@ export function BatchDetailClient({
                 </button>
               </div>
 
-              {students.length > 0 && (
+              {students.length > 0 && isTodayScheduled && (
                 <button
                   type="button"
                   disabled={bulkBusy}
@@ -519,13 +571,13 @@ export function BatchDetailClient({
               </div>
             ) : (
               <>
-                {/* DESKTOP COMPACT WEEKLY MATRIX (12-15+ students visible per view) */}
+                {/* DESKTOP COMPACT WEEKLY MATRIX (Only batch scheduled days shown) */}
                 <div className="hidden overflow-x-auto lg:block">
-                  <table className="w-full min-w-[740px] border-collapse text-left text-xs">
+                  <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#11221E]/15 bg-[#F9FBFA] text-[10px] font-bold text-[#4A5E58] uppercase">
                         <th className="py-2 pl-3 pr-2">Student &amp; Attendance %</th>
-                        {weekDates.map((d) => {
+                        {visibleWeekDates.map((d) => {
                           const isToday = d === todayIso;
                           const isFuture = d > todayIso;
                           return (
@@ -554,6 +606,7 @@ export function BatchDetailClient({
                     <tbody className="divide-y divide-[#11221E]/10">
                       {students.map((stu) => {
                         const stat = studentStats.get(stu.id);
+                        const effectiveJoinDate = getStudentEffectiveJoinDate(stu, batch.startDate);
                         return (
                           <tr
                             key={stu.id}
@@ -566,7 +619,7 @@ export function BatchDetailClient({
                                     {stu.studentName}
                                   </span>
                                   <span className="hidden truncate text-[10px] text-[#4A5E58] xl:inline">
-                                    {stu.referenceCode} · {stu.whatsappPhone}
+                                    Joined {formatShortDate(effectiveJoinDate)}
                                   </span>
                                 </div>
                                 <span className="shrink-0 rounded-full bg-[#E3F3EE] px-2 py-0.5 text-[10px] font-bold text-[#0E3B31] tabular-nums">
@@ -576,11 +629,14 @@ export function BatchDetailClient({
                                 </span>
                               </div>
                             </td>
-                            {weekDates.map((d) => {
+                            {visibleWeekDates.map((d) => {
                               const rec = attendanceMap.get(`${stu.id}_${d}`);
                               const status = rec?.status as AttendanceStatus | undefined;
                               const isPast = d < todayIso;
                               const isFuture = d > todayIso;
+                              const isBeforeJoin = d < effectiveJoinDate;
+                              const isAfterEnd = Boolean(batch.endDate && d > batch.endDate);
+                              const isDisabled = isFuture || isBeforeJoin || isAfterEnd;
                               const hasAudit = auditMap.has(`${stu.id}_${d}`);
                               const cellBusy = busyCell === `${stu.id}_${d}`;
 
@@ -589,17 +645,21 @@ export function BatchDetailClient({
                                   <div className="inline-flex items-center justify-center gap-1">
                                     <button
                                       type="button"
-                                      disabled={isFuture || cellBusy}
+                                      disabled={isDisabled || cellBusy}
                                       onClick={() => handleCellInteraction(stu, d)}
                                       title={
-                                        isFuture
+                                        isBeforeJoin
+                                          ? `Joined ${formatShortDate(effectiveJoinDate)} — disabled`
+                                          : isAfterEnd
+                                          ? `Batch ended ${formatShortDate(batch.endDate!)}`
+                                          : isFuture
                                           ? "Future date"
                                           : isPast
                                           ? `Past date (${statusShortLabel(status)}) — click to correct with reason`
                                           : `Click to toggle Present/Absent (currently ${statusShortLabel(status)})`
                                       }
                                       className={`relative inline-flex h-6 w-6 items-center justify-center rounded-md border text-[11px] font-bold transition ${
-                                        isFuture
+                                        isDisabled
                                           ? "cursor-not-allowed border-[#11221E]/10 bg-[#F4F7F6] text-[#4A5E58]/35"
                                           : status === "present"
                                           ? "border-[#0F5C4D] bg-[#0F5C4D] text-white"
@@ -612,7 +672,9 @@ export function BatchDetailClient({
                                           : "border-[#11221E]/20 bg-white text-[#4A5E58] hover:border-[#0F5C4D]"
                                       }`}
                                     >
-                                      {status === "present" ? (
+                                      {isBeforeJoin || isAfterEnd ? (
+                                        "—"
+                                      ) : status === "present" ? (
                                         <Check className="h-3.5 w-3.5" />
                                       ) : status === "absent" ? (
                                         <X className="h-3.5 w-3.5" />
@@ -631,7 +693,7 @@ export function BatchDetailClient({
                                       )}
                                     </button>
 
-                                    {!isFuture && (
+                                    {!isDisabled && (
                                       <div className="flex flex-col gap-px">
                                         {(["late", "excused"] as const).map((tag) => (
                                           <button
@@ -662,11 +724,14 @@ export function BatchDetailClient({
                   </table>
                 </div>
 
-              {/* MOBILE DEDICATED ATTENDANCE REGISTER (DATE STRIP + STACKED STUDENT CARDS) */}
+              {/* MOBILE DEDICATED ATTENDANCE REGISTER (Only scheduled days shown) */}
               <div className="space-y-3 lg:hidden">
                 <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {weekDates.map((d) => {
-                    const active = (mobileSelectedDate || todayIso) === d;
+                  {visibleWeekDates.map((d) => {
+                    const chosenPreview = visibleWeekDates.includes(mobileSelectedDate)
+                      ? mobileSelectedDate
+                      : visibleWeekDates.find((x) => x <= todayIso) ?? visibleWeekDates[0];
+                    const active = chosenPreview === d;
                     const isFuture = d > todayIso;
                     return (
                       <button
@@ -694,20 +759,28 @@ export function BatchDetailClient({
                 </div>
 
                 {(() => {
-                  const chosenDate = mobileSelectedDate || todayIso;
+                  const chosenDate = visibleWeekDates.includes(mobileSelectedDate)
+                    ? mobileSelectedDate
+                    : visibleWeekDates.find((x) => x <= todayIso) ?? visibleWeekDates[0] ?? "";
+                  if (!chosenDate) return null;
                   const isPast = chosenDate < todayIso;
                   return (
                     <div className="space-y-2.5">
                       {isPast && (
                         <p className="rounded-xl bg-[#E3F3EE] px-3 py-2 text-[11px] font-semibold text-[#0E3B31]">
-                          Viewing past date ({formatShortDate(chosenDate)}). Any change will open
-                          the Correction Reason log modal.
+                          Viewing past date ({formatShortDate(chosenDate)}). Any change opens the
+                          Correction Reason modal.
                         </p>
                       )}
                       {students.map((stu) => {
                         const stat = studentStats.get(stu.id);
                         const rec = attendanceMap.get(`${stu.id}_${chosenDate}`);
                         const status = rec?.status as AttendanceStatus | undefined;
+                        const effectiveJoinDate = getStudentEffectiveJoinDate(stu, batch.startDate);
+                        const isBeforeJoin = chosenDate < effectiveJoinDate;
+                        const isAfterEnd = Boolean(batch.endDate && chosenDate > batch.endDate);
+                        const isFuture = chosenDate > todayIso;
+                        const isDisabled = isFuture || isBeforeJoin || isAfterEnd;
                         return (
                           <div
                             key={stu.id}
@@ -719,7 +792,7 @@ export function BatchDetailClient({
                                   {stu.studentName}
                                 </p>
                                 <p className="text-[11px] text-[#4A5E58]">
-                                  {stu.referenceCode} · Overall:{" "}
+                                  Joined {formatShortDate(effectiveJoinDate)} · Overall:{" "}
                                   <strong>
                                     {stat?.pct !== null && stat?.pct !== undefined
                                       ? `${stat.pct}% (${(stat?.present ?? 0) + (stat?.late ?? 0)}/${stat?.total ?? 0})`
@@ -728,28 +801,38 @@ export function BatchDetailClient({
                                 </p>
                               </div>
                               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0F5C4D] capitalize">
-                                {statusShortLabel(status)}
+                                {isBeforeJoin ? "Not joined" : statusShortLabel(status)}
                               </span>
                             </div>
 
-                            <div className="mt-3 grid grid-cols-4 gap-1.5">
-                              {(["present", "absent", "late", "excused"] as const).map((opt) => (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  onClick={() => handleCellInteraction(stu, chosenDate, opt)}
-                                  className={`h-9 rounded-lg border text-[11px] font-semibold capitalize ${
-                                    status === opt
-                                      ? opt === "absent"
-                                        ? "border-red-600 bg-red-600 text-white"
-                                        : "border-[#0F5C4D] bg-[#0F5C4D] text-white"
-                                      : "border-[#11221E]/15 bg-white text-[#11221E]"
-                                  }`}
-                                >
-                                  {opt}
-                                </button>
-                              ))}
-                            </div>
+                            {isDisabled ? (
+                              <p className="mt-2.5 rounded-lg bg-white/80 px-3 py-2 text-[11px] text-[#4A5E58]">
+                                {isBeforeJoin
+                                  ? `Disabled — attendance opens from ${formatShortDate(effectiveJoinDate)}.`
+                                  : isAfterEnd
+                                  ? `Batch ended on ${formatShortDate(batch.endDate!)}.`
+                                  : "Future date — attendance opens on class day."}
+                              </p>
+                            ) : (
+                              <div className="mt-3 grid grid-cols-4 gap-1.5">
+                                {(["present", "absent", "late", "excused"] as const).map((opt) => (
+                                  <button
+                                    key={opt}
+                                    type="button"
+                                    onClick={() => handleCellInteraction(stu, chosenDate, opt)}
+                                    className={`h-9 rounded-lg border text-[11px] font-semibold capitalize ${
+                                      status === opt
+                                        ? opt === "absent"
+                                          ? "border-red-600 bg-red-600 text-white"
+                                          : "border-[#0F5C4D] bg-[#0F5C4D] text-white"
+                                        : "border-[#11221E]/15 bg-white text-[#11221E]"
+                                    }`}
+                                  >
+                                    {opt}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -1162,9 +1245,15 @@ export function BatchFormModal({
   onSaved: (msg: string) => Promise<void>;
   onError: (err: string) => void;
 }) {
+  const initialSlotDayGroup =
+    slots.find((s) => String(s.id) === (batch?.slotId ? String(batch.slotId) : ""))?.dayGroup ??
+    null;
   const [name, setName] = useState(batch?.name ?? "");
   const [courseId, setCourseId] = useState(batch?.courseId ? String(batch.courseId) : "");
   const [slotId, setSlotId] = useState(batch?.slotId ? String(batch.slotId) : "");
+  const [scheduledDays, setScheduledDays] = useState<WeekdayCode[]>(
+    resolveBatchScheduledDays(batch?.scheduledDays, initialSlotDayGroup)
+  );
   const [learningMode, setLearningMode] = useState<"Online Live" | "Chennai Studio" | "Hybrid">(
     batch?.learningMode === "Online Live" || batch?.learningMode === "Chennai Studio"
       ? batch.learningMode
@@ -1183,8 +1272,21 @@ export function BatchFormModal({
   );
   const [saving, setSaving] = useState(false);
 
+  function toggleDay(day: WeekdayCode) {
+    setScheduledDays((prev) => {
+      if (prev.includes(day)) {
+        return prev.length > 1 ? prev.filter((d) => d !== day) : prev;
+      }
+      return sortWeekdayCodes([...prev, day]);
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (scheduledDays.length === 0) {
+      onError("Select at least one class day for this batch.");
+      return;
+    }
     setSaving(true);
     try {
       const endpoint = batch ? `/api/admin/batches/${batch.id}` : "/api/admin/batches";
@@ -1196,6 +1298,7 @@ export function BatchFormModal({
           name,
           courseId: courseId ? Number(courseId) : null,
           slotId: slotId ? Number(slotId) : null,
+          scheduledDays,
           learningMode,
           instructorName,
           startDate,
@@ -1262,7 +1365,14 @@ export function BatchFormModal({
             <label className="mb-1 block text-xs font-semibold text-[#11221E]">Time Slot</label>
             <select
               value={slotId}
-              onChange={(e) => setSlotId(e.target.value)}
+              onChange={(e) => {
+                const nextSlotId = e.target.value;
+                setSlotId(nextSlotId);
+                const found = slots.find((s) => String(s.id) === nextSlotId);
+                if (found) {
+                  setScheduledDays(defaultScheduledDaysForSlot(found.dayGroup));
+                }
+              }}
               className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
             >
               <option value="">Flexible</option>
@@ -1272,6 +1382,56 @@ export function BatchFormModal({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#11221E]/10 bg-[#F4F7F6] p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <label className="text-xs font-semibold text-[#11221E]">
+              Scheduled Class Days *
+            </label>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setScheduledDays(["Mon", "Tue", "Wed", "Thu", "Fri"])}
+                className="rounded-full border border-[#11221E]/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+              >
+                Mon–Fri
+              </button>
+              <button
+                type="button"
+                onClick={() => setScheduledDays(["Sat", "Sun"])}
+                className="rounded-full border border-[#11221E]/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+              >
+                Sat–Sun
+              </button>
+              <button
+                type="button"
+                onClick={() => setScheduledDays([...WEEKDAY_CODES])}
+                className="rounded-full border border-[#11221E]/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+              >
+                Daily
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {WEEKDAY_CODES.map((day) => {
+              const active = scheduledDays.includes(day);
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => toggleDay(day)}
+                  className={`h-8 rounded-lg border text-[11px] font-bold transition ${
+                    active
+                      ? "border-[#0F5C4D] bg-[#0F5C4D] text-white"
+                      : "border-[#11221E]/15 bg-white text-[#4A5E58] hover:border-[#0F5C4D]"
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
           </div>
         </div>
 

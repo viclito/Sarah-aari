@@ -90,6 +90,7 @@ export const studioBatches = pgTable(
     slotId: integer("slot_id").references(() => studioSlots.id, { onDelete: "set null" }),
     learningMode: text("learning_mode").notNull().default("Hybrid"),
     instructorName: text("instructor_name").notNull().default("Dyana Benjamin"),
+    scheduledDays: text("scheduled_days").array().notNull().default([]),
     startDate: text("start_date").notNull(),
     endDate: text("end_date"),
     maxCapacity: integer("max_capacity").notNull().default(15),

@@ -195,12 +195,33 @@ function slotDayMatches(slot: StudioSlot, dayIndex: number): boolean {
 }
 
 function enrollmentMatchesCell(
-  preferredSlot: string,
+  enrollment: Enrollment & { batchId?: number | null },
+  batches: AdminBatchSummary[],
   day: string,
   slot: StudioSlot,
   dayIndex: number
 ): boolean {
-  const lower = preferredSlot.toLowerCase();
+  if (enrollment.batchId) {
+    const batch = batches.find((b) => b.id === enrollment.batchId);
+    if (batch) {
+      const slotMatches =
+        batch.slotId !== null && batch.slotId !== undefined
+          ? batch.slotId === slot.id
+          : batch.slotLabel.toLowerCase() === slot.label.toLowerCase();
+      if (!slotMatches) return false;
+      const days =
+        batch.scheduledDays && batch.scheduledDays.length > 0
+          ? batch.scheduledDays
+          : slot.dayGroup === "weekend"
+          ? ["Sat", "Sun"]
+          : slot.dayGroup === "daily"
+          ? [...WEEK_DAYS]
+          : ["Mon", "Tue", "Wed", "Thu", "Fri"];
+      return days.includes(day);
+    }
+  }
+
+  const lower = enrollment.preferredSlot.toLowerCase();
   if (!lower.includes(slot.label.toLowerCase())) return false;
 
   const hasExplicitDay = WEEK_DAYS.some((d) =>
@@ -209,7 +230,7 @@ function enrollmentMatchesCell(
   if (hasExplicitDay) {
     return new RegExp(`\\b${day.toLowerCase()}\\b`).test(lower);
   }
-  if (slot.dayGroup === "weekend") return dayIndex === 5;
+  if (slot.dayGroup === "weekend") return dayIndex === 5 || dayIndex === 6;
   return dayIndex === 0 || dayIndex === 2 || dayIndex === 4;
 }
 
@@ -866,7 +887,8 @@ export function AdminClient({
   const slotMatchesForModal = slotModal
     ? scheduleEnrollments.filter((e) =>
         enrollmentMatchesCell(
-          e.preferredSlot,
+          e,
+          metrics.batches,
           slotModal.day,
           slotModal.slot,
           WEEK_DAYS.indexOf(slotModal.day as (typeof WEEK_DAYS)[number])
@@ -1304,7 +1326,7 @@ export function AdminClient({
                           }
 
                           const cellMatches = scheduleEnrollments.filter((e) =>
-                            enrollmentMatchesCell(e.preferredSlot, day, slot, colIdx)
+                            enrollmentMatchesCell(e, metrics.batches, day, slot, colIdx)
                           );
 
                           if (cellMatches.length === 0) {
@@ -1592,7 +1614,8 @@ export function AdminClient({
                           {b.slotTimeRange ? ` (${b.slotTimeRange})` : ""}
                         </p>
                         <p className="mt-1 text-[11px] text-[#4A5E58]">
-                          {b.learningMode} · Instructor: {b.instructorName}
+                          {b.scheduledDays?.length ? b.scheduledDays.join(", ") : "Scheduled"} ·{" "}
+                          {b.learningMode}
                         </p>
 
                         <div className="mt-4 rounded-xl bg-[#F3F8F6] p-3">
