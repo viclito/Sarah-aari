@@ -1,4 +1,5 @@
 import { getSessionUser } from "@/lib/auth";
+import { getStudioVisualSettings } from "@/lib/theme";
 import { AdminClient, type AdminSection } from "@/components/AdminClient";
 
 export async function renderAdminPage(
@@ -6,7 +7,10 @@ export async function renderAdminPage(
   courseId?: number,
   batchId?: number
 ) {
-  const user = await getSessionUser();
+  const [user, visual] = await Promise.all([
+    getSessionUser(),
+    getStudioVisualSettings(),
+  ]);
   const superAdminHint = process.env.SUPER_ADMIN_EMAIL || "studio super admin";
 
   return (
@@ -14,6 +18,10 @@ export async function renderAdminPage(
       section={section}
       courseId={courseId}
       batchId={batchId}
+      initialTheme={visual.effectiveTheme}
+      initialFestivalMode={visual.festivalMode}
+      initialAnniversaryDate={visual.anniversaryDate}
+      initialFestivalAutoTheme={visual.festivalAutoTheme}
       user={
         user
           ? {

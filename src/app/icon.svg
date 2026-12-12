@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="11" fill="#0E3B31" />
+  <rect width="40" height="40" rx="11" fill="#5C1116" />
   <path
     d="M 34.57 15.90 A 15.5 12 0 1 1 22.69 8.18"
     transform="rotate(-18 20 20)"
-    stroke="#9FE3CE"
+    stroke="#F8C9CD"
     stroke-width="3"
     stroke-linecap="round"
   />
@@ -16,7 +16,7 @@
   />
   <path
     d="M 11.5 22.5 Q 20.5 30.5 29.8 20.5"
-    stroke="#9FE3CE"
+    stroke="#F8C9CD"
     stroke-width="2.9"
     stroke-linecap="round"
   />

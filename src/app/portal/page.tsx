@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSessionUser } from "@/lib/auth";
+import { getStudioTheme } from "@/lib/theme";
 import { PortalClient } from "@/components/PortalClient";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +18,15 @@ export default async function PortalPage({
 }: {
   searchParams: Promise<{ authError?: string }>;
 }) {
-  const [user, params] = await Promise.all([getSessionUser(), searchParams]);
+  const [user, theme, params] = await Promise.all([
+    getSessionUser(),
+    getStudioTheme(),
+    searchParams,
+  ]);
 
   return (
     <PortalClient
+      theme={theme}
       initialUser={
         user
           ? {

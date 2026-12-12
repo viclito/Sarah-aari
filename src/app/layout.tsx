@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { getSiteUrl } from "@/lib/seo";
+import { getStudioVisualSettings } from "@/lib/theme";
+import { ChristmasScene } from "@/components/ChristmasScene";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const siteUrl = getSiteUrl();
 
@@ -65,13 +69,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getStudioVisualSettings();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme={settings.effectiveTheme} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -80,8 +86,13 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body suppressHydrationWarning className="min-h-screen bg-white text-[#11221E]">
+      <body suppressHydrationWarning className="min-h-screen bg-white text-ink-primary">
         {children}
+        <ChristmasScene
+          initialFestival={settings.activeFestival}
+          initialMode={settings.festivalMode}
+          initialAnniversaryDate={settings.anniversaryDate}
+        />
       </body>
     </html>
   );

@@ -368,11 +368,11 @@ export function BatchDetailClient({
 
   if (!payload) {
     return (
-      <div className="rounded-2xl border border-[#11221E]/10 bg-white p-8 text-center">
-        <p className="text-sm font-semibold text-[#11221E]">Batch not found.</p>
+      <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center">
+        <p className="text-sm font-semibold text-ink-primary">Batch not found.</p>
         <Link
           href="/admin/batches"
-          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0F5C4D] px-4 text-xs font-semibold text-white"
+          className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Batches
@@ -395,7 +395,7 @@ export function BatchDetailClient({
   return (
     <div className="space-y-3">
       {/* COMPACT BATCH HEADER STRIP */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-[#0E3B31] to-[#0F5C4D] px-4 py-2.5 text-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-brand-deep to-brand-primary px-4 py-2.5 text-white shadow-sm">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/admin/batches"
@@ -410,11 +410,11 @@ export function BatchDetailClient({
               <h2 className="font-display truncate text-lg font-bold text-white sm:text-xl">
                 {batch.name}
               </h2>
-              <span className="rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-[#CFE7DF]">
+              <span className="rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-brand-on-dark">
                 {batch.batchCode}
               </span>
             </div>
-            <p className="truncate text-[11px] text-[#CFE7DF]">
+            <p className="truncate text-[11px] text-brand-on-dark">
               {batch.courseTitle} · {batch.slotLabel}
               {batch.slotTimeRange ? ` (${batch.slotTimeRange})` : ""} · Days:{" "}
               <strong className="text-white">{scheduledDays.join(", ")}</strong> ·{" "}
@@ -429,14 +429,14 @@ export function BatchDetailClient({
               Seats {students.length}/{batch.maxCapacity}
             </span>
             <span className="text-white/40">·</span>
-            <span className="tabular-nums text-[#CFE7DF]">
+            <span className="tabular-nums text-brand-on-dark">
               Present <strong className="text-white">{presentTodayCount}</strong>/{students.length}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setEditBatchOpen(true)}
-            className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-3 text-[11px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+            className="inline-flex h-7 items-center gap-1 rounded-full bg-white px-3 text-[11px] font-semibold text-ink-primary hover:bg-brand-wash"
           >
             <Pencil className="h-3 w-3" />
             Edit
@@ -454,14 +454,14 @@ export function BatchDetailClient({
 
       {/* COMPACT TABS & ADD ACTION */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-[#11221E]/10 bg-white p-0.5 shadow-2xs">
+        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-ink-primary/10 bg-white p-0.5 shadow-2xs">
           <button
             type="button"
             onClick={() => setActiveTab("attendance")}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               activeTab === "attendance"
-                ? "bg-[#0F5C4D] text-white"
-                : "text-[#4A5E58] hover:bg-[#F3F8F6] hover:text-[#11221E]"
+                ? "bg-brand-primary text-brand-on-primary"
+                : "text-ink-muted hover:bg-brand-wash-soft hover:text-ink-primary"
             }`}
           >
             <CheckSquare className="h-3.5 w-3.5" />
@@ -472,8 +472,8 @@ export function BatchDetailClient({
             onClick={() => setActiveTab("students")}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               activeTab === "students"
-                ? "bg-[#0F5C4D] text-white"
-                : "text-[#4A5E58] hover:bg-[#F3F8F6] hover:text-[#11221E]"
+                ? "bg-brand-primary text-brand-on-primary"
+                : "text-ink-muted hover:bg-brand-wash-soft hover:text-ink-primary"
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -484,8 +484,8 @@ export function BatchDetailClient({
             onClick={() => setActiveTab("logs")}
             className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition ${
               activeTab === "logs"
-                ? "bg-[#0F5C4D] text-white"
-                : "text-[#4A5E58] hover:bg-[#F3F8F6] hover:text-[#11221E]"
+                ? "bg-brand-primary text-brand-on-primary"
+                : "text-ink-muted hover:bg-brand-wash-soft hover:text-ink-primary"
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -497,7 +497,7 @@ export function BatchDetailClient({
           type="button"
           onClick={() => setAddStudentOpen(true)}
           disabled={isBatchFull}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0E3B31] px-3.5 text-xs font-semibold text-white hover:bg-[#0F5C4D] disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-brand-deep px-3.5 text-xs font-semibold text-white transition hover:bg-brand-darkest disabled:opacity-50"
           title={isBatchFull ? "Increase batch max capacity to add more students" : ""}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -507,24 +507,24 @@ export function BatchDetailClient({
 
       {/* TAB 1: DAILY ATTENDANCE REGISTER */}
       {activeTab === "attendance" && (
-        <div className="overflow-hidden rounded-2xl border border-[#11221E]/15 bg-white shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#11221E]/10 bg-[#F3F8F6] px-4 py-2">
+        <div className="overflow-hidden rounded-2xl border border-ink-primary/15 bg-white shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-primary/10 bg-brand-wash-soft px-4 py-2">
             <div className="flex flex-wrap items-baseline gap-2">
-              <h3 className="font-display text-sm font-bold text-[#11221E]">
+              <h3 className="font-display text-sm font-bold text-ink-primary">
                 Daily Checkbox Register
               </h3>
-              <span className="text-[11px] text-[#4A5E58]">
+              <span className="text-[11px] text-ink-muted">
                 {scheduledDays.join(", ")} · Today: {formatShortDate(todayIso)}
                 {!isTodayScheduled ? " (Off day)" : ""} · Pre-join &amp; off days disabled
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center rounded-full border border-[#11221E]/15 bg-white p-0.5">
+              <div className="inline-flex items-center rounded-full border border-ink-primary/15 bg-white p-0.5">
                 <button
                   type="button"
                   onClick={() => setAnchorDate((d) => addDaysIso(d || todayIso, -7))}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-[#F3F8F6]"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-brand-wash-soft"
                   aria-label="Previous week"
                 >
                   <ChevronLeft className="h-3 w-3" />
@@ -535,14 +535,14 @@ export function BatchDetailClient({
                     setAnchorDate(todayIso);
                     setMobileSelectedDate(todayIso);
                   }}
-                  className="px-2 text-[11px] font-semibold text-[#11221E]"
+                  className="px-2 text-[11px] font-semibold text-ink-primary"
                 >
                   This Week
                 </button>
                 <button
                   type="button"
                   onClick={() => setAnchorDate((d) => addDaysIso(d || todayIso, 7))}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-[#F3F8F6]"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-brand-wash-soft"
                   aria-label="Next week"
                 >
                   <ChevronRight className="h-3 w-3" />
@@ -554,7 +554,7 @@ export function BatchDetailClient({
                   type="button"
                   disabled={bulkBusy}
                   onClick={() => void handleMarkAllPresentToday()}
-                  className="inline-flex h-7 items-center gap-1 rounded-full bg-[#0F5C4D] px-3 text-[11px] font-semibold text-white hover:bg-[#0E3B31] disabled:opacity-60"
+                  className="inline-flex h-7 items-center gap-1 rounded-full bg-brand-primary px-3 text-[11px] font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
                 >
                   <Check className="h-3 w-3" />
                   {bulkBusy ? "Marking..." : "Mark All Present"}
@@ -565,7 +565,7 @@ export function BatchDetailClient({
 
           <div className="p-2.5 sm:p-3">
             {students.length === 0 ? (
-              <div className="rounded-xl bg-[#F3F8F6] p-6 text-center text-xs text-[#4A5E58]">
+              <div className="rounded-xl bg-brand-wash-soft p-6 text-center text-xs text-ink-muted">
                 No students are assigned to this batch yet. Use{" "}
                 <strong>Add Student to Batch</strong> to enroll students and start daily attendance.
               </div>
@@ -575,7 +575,7 @@ export function BatchDetailClient({
                 <div className="hidden overflow-x-auto lg:block">
                   <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#11221E]/15 bg-[#F9FBFA] text-[10px] font-bold text-[#4A5E58] uppercase">
+                      <tr className="border-b border-ink-primary/15 bg-brand-tint-alt text-[10px] font-bold text-ink-muted uppercase">
                         <th className="py-2 pl-3 pr-2">Student &amp; Attendance %</th>
                         {visibleWeekDates.map((d) => {
                           const isToday = d === todayIso;
@@ -585,10 +585,10 @@ export function BatchDetailClient({
                               <span
                                 className={`inline-flex flex-col items-center rounded-md px-2 py-0.5 ${
                                   isToday
-                                    ? "bg-[#0F5C4D] text-white"
+                                    ? "bg-brand-primary text-brand-on-primary"
                                     : isFuture
-                                    ? "text-[#4A5E58]/45"
-                                    : "text-[#11221E]"
+                                    ? "text-ink-muted/45"
+                                    : "text-ink-primary"
                                 }`}
                               >
                                 <span className="text-[9px] leading-tight">
@@ -603,26 +603,26 @@ export function BatchDetailClient({
                         })}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#11221E]/10">
+                    <tbody className="divide-y divide-ink-primary/10">
                       {students.map((stu) => {
                         const stat = studentStats.get(stu.id);
                         const effectiveJoinDate = getStudentEffectiveJoinDate(stu, batch.startDate);
                         return (
                           <tr
                             key={stu.id}
-                            className="even:bg-[#F9FBFA] hover:bg-[#E3F3EE]/45 transition-colors"
+                            className="even:bg-brand-tint-alt hover:bg-brand-wash/45 transition-colors"
                           >
                             <td className="py-1.5 pl-3 pr-2">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2">
-                                  <span className="truncate font-semibold text-[#11221E]">
+                                  <span className="truncate font-semibold text-ink-primary">
                                     {stu.studentName}
                                   </span>
-                                  <span className="hidden truncate text-[10px] text-[#4A5E58] xl:inline">
+                                  <span className="hidden truncate text-[10px] text-ink-muted xl:inline">
                                     Joined {formatShortDate(effectiveJoinDate)}
                                   </span>
                                 </div>
-                                <span className="shrink-0 rounded-full bg-[#E3F3EE] px-2 py-0.5 text-[10px] font-bold text-[#0E3B31] tabular-nums">
+                                <span className="shrink-0 rounded-full bg-brand-wash px-2 py-0.5 text-[10px] font-bold text-brand-deep tabular-nums">
                                   {stat?.pct !== null && stat?.pct !== undefined
                                     ? `${stat.pct}% (${(stat?.present ?? 0) + (stat?.late ?? 0)}/${stat?.total ?? 0})`
                                     : "0/0"}
@@ -660,16 +660,16 @@ export function BatchDetailClient({
                                       }
                                       className={`relative inline-flex h-6 w-6 items-center justify-center rounded-md border text-[11px] font-bold transition ${
                                         isDisabled
-                                          ? "cursor-not-allowed border-[#11221E]/10 bg-[#F4F7F6] text-[#4A5E58]/35"
+                                          ? "cursor-not-allowed border-ink-primary/10 bg-brand-canvas text-ink-muted/35"
                                           : status === "present"
-                                          ? "border-[#0F5C4D] bg-[#0F5C4D] text-white"
+                                          ? "border-brand-primary bg-brand-primary text-brand-on-primary"
                                           : status === "absent"
                                           ? "border-red-300 bg-red-50 text-red-700"
                                           : status === "late"
-                                          ? "border-[#0E3B31] bg-[#E3F3EE] text-[#0E3B31]"
+                                          ? "border-brand-deep bg-brand-wash text-brand-deep"
                                           : status === "excused"
-                                          ? "border-[#11221E]/30 bg-white text-[#11221E]"
-                                          : "border-[#11221E]/20 bg-white text-[#4A5E58] hover:border-[#0F5C4D]"
+                                          ? "border-ink-primary/30 bg-white text-ink-primary"
+                                          : "border-ink-primary/20 bg-white text-ink-muted hover:border-brand-primary"
                                       }`}
                                     >
                                       {isBeforeJoin || isAfterEnd ? (
@@ -687,7 +687,7 @@ export function BatchDetailClient({
                                       )}
                                       {hasAudit && (
                                         <span
-                                          className="absolute -right-1 -top-1 h-2 w-2 rounded-full border border-white bg-[#0E3B31]"
+                                          className="absolute -right-1 -top-1 h-2 w-2 rounded-full border border-white bg-brand-deep"
                                           title="Past-date correction logged"
                                         />
                                       )}
@@ -703,8 +703,8 @@ export function BatchDetailClient({
                                             onClick={() => handleCellInteraction(stu, d, tag)}
                                             className={`h-[11px] w-3.5 rounded-[3px] text-[8px] leading-none font-bold uppercase ${
                                               status === tag
-                                                ? "bg-[#0E3B31] text-white"
-                                                : "text-[#4A5E58]/70 hover:bg-[#E3F3EE] hover:text-[#11221E]"
+                                                ? "bg-brand-deep text-white"
+                                                : "text-ink-muted/70 hover:bg-brand-wash hover:text-ink-primary"
                                             }`}
                                             title={`Mark ${tag}`}
                                           >
@@ -741,10 +741,10 @@ export function BatchDetailClient({
                         onClick={() => setMobileSelectedDate(d)}
                         className={`flex min-w-[66px] shrink-0 flex-col items-center rounded-xl border px-2.5 py-2 text-center transition ${
                           active
-                            ? "border-[#0F5C4D] bg-[#0F5C4D] text-white"
+                            ? "border-brand-primary bg-brand-primary text-brand-on-primary"
                             : isFuture
-                            ? "border-[#11221E]/10 bg-[#F4F7F6] text-[#4A5E58]/40"
-                            : "border-[#11221E]/10 bg-[#F4F7F6] text-[#11221E]"
+                            ? "border-ink-primary/10 bg-brand-canvas text-ink-muted/40"
+                            : "border-ink-primary/10 bg-brand-canvas text-ink-primary"
                         }`}
                       >
                         <span className="text-[10px] font-semibold uppercase">
@@ -767,7 +767,7 @@ export function BatchDetailClient({
                   return (
                     <div className="space-y-2.5">
                       {isPast && (
-                        <p className="rounded-xl bg-[#E3F3EE] px-3 py-2 text-[11px] font-semibold text-[#0E3B31]">
+                        <p className="rounded-xl bg-brand-wash px-3 py-2 text-[11px] font-semibold text-brand-deep">
                           Viewing past date ({formatShortDate(chosenDate)}). Any change opens the
                           Correction Reason modal.
                         </p>
@@ -784,14 +784,14 @@ export function BatchDetailClient({
                         return (
                           <div
                             key={stu.id}
-                            className="rounded-xl border border-[#11221E]/10 bg-[#F4F7F6] p-3.5"
+                            className="rounded-xl border border-ink-primary/10 bg-brand-canvas p-3.5"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <p className="text-sm font-bold text-[#11221E]">
+                                <p className="text-sm font-bold text-ink-primary">
                                   {stu.studentName}
                                 </p>
-                                <p className="text-[11px] text-[#4A5E58]">
+                                <p className="text-[11px] text-ink-muted">
                                   Joined {formatShortDate(effectiveJoinDate)} · Overall:{" "}
                                   <strong>
                                     {stat?.pct !== null && stat?.pct !== undefined
@@ -800,13 +800,13 @@ export function BatchDetailClient({
                                   </strong>
                                 </p>
                               </div>
-                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0F5C4D] capitalize">
+                              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-brand-text capitalize">
                                 {isBeforeJoin ? "Not joined" : statusShortLabel(status)}
                               </span>
                             </div>
 
                             {isDisabled ? (
-                              <p className="mt-2.5 rounded-lg bg-white/80 px-3 py-2 text-[11px] text-[#4A5E58]">
+                              <p className="mt-2.5 rounded-lg bg-white/80 px-3 py-2 text-[11px] text-ink-muted">
                                 {isBeforeJoin
                                   ? `Disabled — attendance opens from ${formatShortDate(effectiveJoinDate)}.`
                                   : isAfterEnd
@@ -824,8 +824,8 @@ export function BatchDetailClient({
                                       status === opt
                                         ? opt === "absent"
                                           ? "border-red-600 bg-red-600 text-white"
-                                          : "border-[#0F5C4D] bg-[#0F5C4D] text-white"
-                                        : "border-[#11221E]/15 bg-white text-[#11221E]"
+                                          : "border-brand-primary bg-brand-primary text-brand-on-primary"
+                                        : "border-ink-primary/15 bg-white text-ink-primary"
                                     }`}
                                   >
                                     {opt}
@@ -850,18 +850,18 @@ export function BatchDetailClient({
       {activeTab === "students" && (
         <div className="space-y-3">
           {students.length === 0 ? (
-            <div className="rounded-2xl border border-[#11221E]/10 bg-white p-8 text-center text-sm text-[#4A5E58]">
+            <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center text-sm text-ink-muted">
               No students added to this batch yet. Click <strong>Add Student</strong> to admit a
               new student or assign an existing registration.
             </div>
           ) : (
             <>
               {/* DESKTOP COMPACT TABLE */}
-              <div className="hidden overflow-hidden rounded-2xl border border-[#11221E]/15 bg-white shadow-xs md:block">
+              <div className="hidden overflow-hidden rounded-2xl border border-ink-primary/15 bg-white shadow-xs md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#11221E]/10 bg-[#F3F8F6] text-[10px] font-bold tracking-wider text-[#4A5E58] uppercase">
+                      <tr className="border-b border-ink-primary/10 bg-brand-wash-soft text-[10px] font-bold tracking-wider text-ink-muted uppercase">
                         <th className="py-2.5 pl-4 pr-3">Student</th>
                         <th className="px-3 py-2.5">WhatsApp</th>
                         <th className="px-3 py-2.5">Attendance</th>
@@ -870,7 +870,7 @@ export function BatchDetailClient({
                         <th className="py-2.5 pl-3 pr-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#11221E]/10">
+                    <tbody className="divide-y divide-ink-primary/10">
                       {students.map((stu) => {
                         const stat = studentStats.get(stu.id);
                         const totalFee = stu.feeTotalInr ?? 0;
@@ -880,28 +880,28 @@ export function BatchDetailClient({
                           <tr
                             key={stu.id}
                             onClick={() => setEditingStudent(stu)}
-                            className="cursor-pointer even:bg-[#F9FBFA] hover:bg-[#E3F3EE]/45 transition-colors"
+                            className="cursor-pointer even:bg-brand-tint-alt hover:bg-brand-wash/45 transition-colors"
                           >
-                            <td className="py-2.5 pl-4 pr-3 font-semibold text-[#11221E]">
+                            <td className="py-2.5 pl-4 pr-3 font-semibold text-ink-primary">
                               {stu.studentName}
                             </td>
-                            <td className="tabular-nums px-3 py-2.5 text-[#4A5E58]">
+                            <td className="tabular-nums px-3 py-2.5 text-ink-muted">
                               {stu.whatsappPhone}
                             </td>
                             <td className="tabular-nums px-3 py-2.5">
-                              <span className="rounded-full bg-[#E3F3EE] px-2 py-0.5 text-[11px] font-bold text-[#0E3B31]">
+                              <span className="rounded-full bg-brand-wash px-2 py-0.5 text-[11px] font-bold text-brand-deep">
                                 {stat?.pct !== null && stat?.pct !== undefined
                                   ? `${stat.pct}%`
                                   : "—"}
                               </span>
                             </td>
                             <td className="tabular-nums px-3 py-2.5 font-semibold">
-                              <span className={balance > 0 ? "text-red-700" : "text-[#0F5C4D]"}>
+                              <span className={balance > 0 ? "text-red-700" : "text-brand-text"}>
                                 {balance > 0 ? `₹${balance.toLocaleString("en-IN")}` : "Paid"}
                               </span>
                             </td>
                             <td className="px-3 py-2.5">
-                              <span className="rounded-full bg-[#F4F7F6] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#11221E]">
+                              <span className="rounded-full bg-brand-canvas px-2 py-0.5 text-[11px] font-semibold capitalize text-ink-primary">
                                 {stu.status}
                               </span>
                             </td>
@@ -913,7 +913,7 @@ export function BatchDetailClient({
                                 <button
                                   type="button"
                                   onClick={() => setEditingStudent(stu)}
-                                  className="inline-flex h-7 items-center gap-1 rounded-full border border-[#11221E]/15 bg-white px-2.5 text-[11px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+                                  className="inline-flex h-7 items-center gap-1 rounded-full border border-ink-primary/15 bg-white px-2.5 text-[11px] font-semibold text-ink-primary hover:bg-brand-wash"
                                 >
                                   <Pencil className="h-3 w-3" />
                                   Details
@@ -927,7 +927,7 @@ export function BatchDetailClient({
                                   rel="noopener noreferrer"
                                   aria-label={`WhatsApp ${stu.studentName}`}
                                   title="WhatsApp"
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#11221E]/15 bg-white text-[#0F5C4D] hover:bg-[#E3F3EE]"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-ink-primary/15 bg-white text-brand-text hover:bg-brand-wash"
                                 >
                                   <MessageCircle className="h-3.5 w-3.5" />
                                 </a>
@@ -960,24 +960,24 @@ export function BatchDetailClient({
                   return (
                     <div
                       key={stu.id}
-                      className="rounded-xl border border-[#11221E]/10 bg-white p-3.5"
+                      className="rounded-xl border border-ink-primary/10 bg-white p-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-sm font-bold text-[#11221E]">{stu.studentName}</p>
-                          <p className="tabular-nums text-[11px] text-[#4A5E58]">
+                          <p className="text-sm font-bold text-ink-primary">{stu.studentName}</p>
+                          <p className="tabular-nums text-[11px] text-ink-muted">
                             {stu.whatsappPhone}
                           </p>
                         </div>
                         <div className="text-right">
-                          <span className="rounded-full bg-[#E3F3EE] px-2 py-0.5 text-[10px] font-bold text-[#0E3B31] tabular-nums">
+                          <span className="rounded-full bg-brand-wash px-2 py-0.5 text-[10px] font-bold text-brand-deep tabular-nums">
                             {stat?.pct !== null && stat?.pct !== undefined
                               ? `${stat.pct}%`
                               : "—"}
                           </span>
                           <p
                             className={`tabular-nums mt-1 text-[11px] font-bold ${
-                              balance > 0 ? "text-red-700" : "text-[#0F5C4D]"
+                              balance > 0 ? "text-red-700" : "text-brand-text"
                             }`}
                           >
                             {balance > 0 ? `Due ₹${balance.toLocaleString("en-IN")}` : "Paid"}
@@ -988,7 +988,7 @@ export function BatchDetailClient({
                         <button
                           type="button"
                           onClick={() => setEditingStudent(stu)}
-                          className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-full border border-[#11221E]/15 text-xs font-semibold text-[#11221E]"
+                          className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-full border border-ink-primary/15 text-xs font-semibold text-ink-primary"
                         >
                           <Pencil className="h-3 w-3" />
                           Details &amp; Fees
@@ -1001,7 +1001,7 @@ export function BatchDetailClient({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`WhatsApp ${stu.studentName}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#11221E]/15 text-[#0F5C4D]"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink-primary/15 text-brand-text"
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                         </a>
@@ -1025,17 +1025,17 @@ export function BatchDetailClient({
 
       {/* TAB 3: CORRECTION HISTORY AUDIT LOG */}
       {activeTab === "logs" && (
-        <div className="rounded-2xl border border-[#11221E]/10 bg-white p-5 sm:p-6">
-          <h3 className="font-display text-xl font-bold text-[#11221E] uppercase">
+        <div className="rounded-2xl border border-ink-primary/10 bg-white p-5 sm:p-6">
+          <h3 className="font-display text-xl font-bold text-ink-primary uppercase">
             Past-Date Attendance Correction Log
           </h3>
-          <p className="mt-1 text-xs text-[#4A5E58]">
+          <p className="mt-1 text-xs text-ink-muted">
             Every past-date attendance modification stores the corrected date, reason, and staff
             member permanently.
           </p>
 
           {auditLogs.length === 0 ? (
-            <div className="mt-4 rounded-xl bg-[#F4F7F6] p-6 text-center text-xs text-[#4A5E58]">
+            <div className="mt-4 rounded-xl bg-brand-canvas p-6 text-center text-xs text-ink-muted">
               No past-date corrections recorded for this batch yet.
             </div>
           ) : (
@@ -1045,25 +1045,25 @@ export function BatchDetailClient({
                 return (
                   <div
                     key={log.id}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#11221E]/10 bg-[#F4F7F6] p-3.5 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-ink-primary/10 bg-brand-canvas p-3.5 sm:flex-row sm:items-center"
                   >
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#11221E]">
-                        <CalendarDays className="h-3.5 w-3.5 text-[#0F5C4D]" />
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink-primary">
+                        <CalendarDays className="h-3.5 w-3.5 text-brand-text" />
                         <span>Class Date: {log.attendanceDate}</span>
                         <span>·</span>
                         <span>{stu?.studentName ?? `Student #${log.enrollmentId}`}</span>
                       </div>
-                      <p className="mt-1 text-xs text-[#4A5E58]">
+                      <p className="mt-1 text-xs text-ink-muted">
                         Changed from{" "}
-                        <strong className="capitalize text-[#11221E]">{log.previousStatus}</strong>{" "}
-                        to <strong className="capitalize text-[#0F5C4D]">{log.newStatus}</strong> ·
-                        Reason: <strong className="text-[#11221E]">{log.reasonCategory}</strong>
+                        <strong className="capitalize text-ink-primary">{log.previousStatus}</strong>{" "}
+                        to <strong className="capitalize text-brand-text">{log.newStatus}</strong> ·
+                        Reason: <strong className="text-ink-primary">{log.reasonCategory}</strong>
                         {log.customReason ? ` — "${log.customReason}"` : ""}
                       </p>
                     </div>
-                    <div className="text-[11px] text-[#4A5E58] sm:text-right">
-                      <p className="font-semibold text-[#11221E]">{log.changedByName}</p>
+                    <div className="text-[11px] text-ink-muted sm:text-right">
+                      <p className="font-semibold text-ink-primary">{log.changedByName}</p>
                       <p className="tabular-nums">
                         {new Date(log.changedAt).toLocaleString("en-IN", {
                           timeZone: "Asia/Kolkata",
@@ -1091,20 +1091,20 @@ export function BatchDetailClient({
           onClose={() => setCorrectionModal(null)}
         >
           <form onSubmit={handleConfirmCorrection} className="space-y-4 p-6">
-            <div className="rounded-xl bg-[#F3F8F6] p-3 text-xs text-[#11221E]">
+            <div className="rounded-xl bg-brand-wash-soft p-3 text-xs text-ink-primary">
               <p>
                 Student: <strong>{correctionModal.student.studentName}</strong>
               </p>
-              <p className="mt-0.5 text-[#4A5E58]">
+              <p className="mt-0.5 text-ink-muted">
                 Previous mark:{" "}
-                <strong className="capitalize text-[#11221E]">
+                <strong className="capitalize text-ink-primary">
                   {statusShortLabel(correctionModal.previousStatus)}
                 </strong>
               </p>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#11221E]">
+              <label className="mb-1.5 block text-xs font-semibold text-ink-primary">
                 Corrected Attendance Status
               </label>
               <div className="grid grid-cols-4 gap-2">
@@ -1121,8 +1121,8 @@ export function BatchDetailClient({
                       correctionModal.targetStatus === st
                         ? st === "absent"
                           ? "border-red-600 bg-red-600 text-white"
-                          : "border-[#0F5C4D] bg-[#0F5C4D] text-white"
-                        : "border-[#11221E]/15 bg-white text-[#11221E]"
+                          : "border-brand-primary bg-brand-primary text-brand-on-primary"
+                        : "border-ink-primary/15 bg-white text-ink-primary"
                     }`}
                   >
                     {st}
@@ -1132,14 +1132,14 @@ export function BatchDetailClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+              <label className="mb-1 block text-xs font-semibold text-ink-primary">
                 Reason for Change *
               </label>
               <select
                 required
                 value={corrReason}
                 onChange={(e) => setCorrReason(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs text-[#11221E]"
+                className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs text-ink-primary"
               >
                 {ATTENDANCE_CORRECTION_REASONS.map((r) => (
                   <option key={r} value={r}>
@@ -1150,7 +1150,7 @@ export function BatchDetailClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+              <label className="mb-1 block text-xs font-semibold text-ink-primary">
                 {corrReason === "Other"
                   ? "Write Correction Reason *"
                   : "Optional Note (Recorded in Log)"}
@@ -1161,11 +1161,11 @@ export function BatchDetailClient({
                 value={corrCustomReason}
                 onChange={(e) => setCorrCustomReason(e.target.value)}
                 placeholder="Explain why this past attendance record was updated..."
-                className="w-full rounded-xl border border-[#11221E]/15 p-3 text-xs text-[#11221E]"
+                className="w-full rounded-xl border border-ink-primary/15 p-3 text-xs text-ink-primary"
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[#11221E]/10 bg-[#F4F7F6] px-3 py-2 text-[11px] text-[#4A5E58]">
+            <div className="flex items-center justify-between rounded-xl border border-ink-primary/10 bg-brand-canvas px-3 py-2 text-[11px] text-ink-muted">
               <span>Corrected On: {todayIso}</span>
               <span>By: {actorName}</span>
             </div>
@@ -1173,7 +1173,7 @@ export function BatchDetailClient({
             <button
               type="submit"
               disabled={corrSaving}
-              className="h-11 w-full rounded-full bg-[#0F5C4D] text-xs font-semibold text-white hover:bg-[#0E3B31] disabled:opacity-60"
+              className="h-11 w-full rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
             >
               {corrSaving ? "Saving Correction..." : "Save Correction & Record Log"}
             </button>
@@ -1326,24 +1326,24 @@ export function BatchFormModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 p-6">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#11221E]">Batch Name *</label>
+          <label className="mb-1 block text-xs font-semibold text-ink-primary">Batch Name *</label>
           <input
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., Dec Morning Basic Aari Batch"
-            className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+            className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label className="block text-xs font-semibold text-[#11221E]">Course Track</label>
+              <label className="block text-xs font-semibold text-ink-primary">Course Track</label>
               <Link
                 href="/admin/classes"
                 onClick={onClose}
-                className="text-[11px] font-semibold text-[#0F5C4D] hover:underline"
+                className="text-[11px] font-semibold text-brand-text hover:underline"
               >
                 Add / Edit Tracks →
               </Link>
@@ -1351,7 +1351,7 @@ export function BatchFormModal({
             <select
               value={courseId}
               onChange={(e) => setCourseId(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             >
               <option value="">General Aari Track</option>
               {courses.map((c) => (
@@ -1362,7 +1362,7 @@ export function BatchFormModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">Time Slot</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">Time Slot</label>
             <select
               value={slotId}
               onChange={(e) => {
@@ -1373,7 +1373,7 @@ export function BatchFormModal({
                   setScheduledDays(defaultScheduledDaysForSlot(found.dayGroup));
                 }
               }}
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             >
               <option value="">Flexible</option>
               {slots.map((s) => (
@@ -1385,30 +1385,30 @@ export function BatchFormModal({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#11221E]/10 bg-[#F4F7F6] p-3">
+        <div className="rounded-xl border border-ink-primary/10 bg-brand-canvas p-3">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="text-xs font-semibold text-[#11221E]">
+            <label className="text-xs font-semibold text-ink-primary">
               Scheduled Class Days *
             </label>
             <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setScheduledDays(["Mon", "Tue", "Wed", "Thu", "Fri"])}
-                className="rounded-full border border-[#11221E]/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+                className="rounded-full border border-ink-primary/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-ink-primary hover:bg-brand-wash"
               >
                 Mon–Fri
               </button>
               <button
                 type="button"
                 onClick={() => setScheduledDays(["Sat", "Sun"])}
-                className="rounded-full border border-[#11221E]/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+                className="rounded-full border border-ink-primary/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-ink-primary hover:bg-brand-wash"
               >
                 Sat–Sun
               </button>
               <button
                 type="button"
                 onClick={() => setScheduledDays([...WEEKDAY_CODES])}
-                className="rounded-full border border-[#11221E]/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+                className="rounded-full border border-ink-primary/15 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-ink-primary hover:bg-brand-wash"
               >
                 Daily
               </button>
@@ -1424,8 +1424,8 @@ export function BatchFormModal({
                   onClick={() => toggleDay(day)}
                   className={`h-8 rounded-lg border text-[11px] font-bold transition ${
                     active
-                      ? "border-[#0F5C4D] bg-[#0F5C4D] text-white"
-                      : "border-[#11221E]/15 bg-white text-[#4A5E58] hover:border-[#0F5C4D]"
+                      ? "border-brand-primary bg-brand-primary text-brand-on-primary"
+                      : "border-ink-primary/15 bg-white text-ink-muted hover:border-brand-primary"
                   }`}
                 >
                   {day}
@@ -1437,13 +1437,13 @@ export function BatchFormModal({
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">Mode</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">Mode</label>
             <select
               value={learningMode}
               onChange={(e) =>
                 setLearningMode(e.target.value as "Online Live" | "Chennai Studio" | "Hybrid")
               }
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             >
               <option value="Chennai Studio">Chennai Studio</option>
               <option value="Online Live">Online Live</option>
@@ -1451,7 +1451,7 @@ export function BatchFormModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">
               Max Students *
             </label>
             <input
@@ -1461,17 +1461,17 @@ export function BatchFormModal({
               max={200}
               value={maxCapacity}
               onChange={(e) => setMaxCapacity(Number(e.target.value))}
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs tabular-nums"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs tabular-nums"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">Status</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">Status</label>
             <select
               value={status}
               onChange={(e) =>
                 setStatus(e.target.value as "upcoming" | "active" | "completed")
               }
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             >
               <option value="upcoming">upcoming</option>
               <option value="active">active</option>
@@ -1482,31 +1482,31 @@ export function BatchFormModal({
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">Instructor *</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">Instructor *</label>
             <input
               required
               value={instructorName}
               onChange={(e) => setInstructorName(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">Start Date *</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">Start Date *</label>
             <input
               type="date"
               required
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[#11221E]">End Date</label>
+            <label className="mb-1 block text-xs font-semibold text-ink-primary">End Date</label>
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
         </div>
@@ -1514,7 +1514,7 @@ export function BatchFormModal({
         <button
           type="submit"
           disabled={saving}
-          className="h-11 w-full rounded-full bg-[#0F5C4D] text-xs font-semibold text-white hover:bg-[#0E3B31] disabled:opacity-60"
+          className="h-11 w-full rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
         >
           {saving ? "Saving..." : batch ? "Save Batch Changes" : "Create Batch"}
         </button>
@@ -1609,12 +1609,12 @@ function AddBatchStudentModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3.5 p-6">
         {unassignedEnrollments.length > 0 && (
-          <div className="grid grid-cols-2 gap-2 rounded-full bg-[#F4F7F6] p-1">
+          <div className="grid grid-cols-2 gap-2 rounded-full bg-brand-canvas p-1">
             <button
               type="button"
               onClick={() => setMode("new")}
               className={`h-8 rounded-full text-xs font-semibold ${
-                mode === "new" ? "bg-[#0F5C4D] text-white" : "text-[#4A5E58]"
+                mode === "new" ? "bg-brand-primary text-brand-on-primary" : "text-ink-muted"
               }`}
             >
               New Detailed Admission
@@ -1623,7 +1623,7 @@ function AddBatchStudentModal({
               type="button"
               onClick={() => setMode("existing")}
               className={`h-8 rounded-full text-xs font-semibold ${
-                mode === "existing" ? "bg-[#0F5C4D] text-white" : "text-[#4A5E58]"
+                mode === "existing" ? "bg-brand-primary text-brand-on-primary" : "text-ink-muted"
               }`}
             >
               Assign Existing ({unassignedEnrollments.length})
@@ -1634,14 +1634,14 @@ function AddBatchStudentModal({
         {mode === "existing" ? (
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+              <label className="mb-1 block text-xs font-semibold text-ink-primary">
                 Select Unassigned Registration
               </label>
               <select
                 required
                 value={existingId}
                 onChange={(e) => setExistingId(e.target.value)}
-                className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
               >
                 {unassignedEnrollments.map((enr) => (
                   <option key={enr.id} value={enr.id}>
@@ -1653,7 +1653,7 @@ function AddBatchStudentModal({
             </div>
             {(!selectedExisting?.email || email.length > 0) && (
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Student Portal Email (Required for Portal Sign-in) *
                 </label>
                 <input
@@ -1662,7 +1662,7 @@ function AddBatchStudentModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="student@gmail.com"
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
                 />
               </div>
             )}
@@ -1675,14 +1675,14 @@ function AddBatchStudentModal({
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 placeholder="Student Full Name *"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
               <input
                 required
                 value={whatsappPhone}
                 onChange={(e) => setWhatsappPhone(e.target.value)}
                 placeholder="WhatsApp Phone *"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
             </div>
 
@@ -1691,7 +1691,7 @@ function AddBatchStudentModal({
                 value={alternatePhone}
                 onChange={(e) => setAlternatePhone(e.target.value)}
                 placeholder="Alternate Phone"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
               <input
                 type="email"
@@ -1699,14 +1699,14 @@ function AddBatchStudentModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Student Gmail (Portal Access) *"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
               <input
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
                 title="Date of Birth"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
             </div>
 
@@ -1715,13 +1715,13 @@ function AddBatchStudentModal({
                 value={guardianName}
                 onChange={(e) => setGuardianName(e.target.value)}
                 placeholder="Guardian / Emergency Contact"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
               <input
                 value={guardianPhone}
                 onChange={(e) => setGuardianPhone(e.target.value)}
                 placeholder="Guardian Phone"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
             </div>
 
@@ -1730,13 +1730,13 @@ function AddBatchStudentModal({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Street Address"
-                className="col-span-2 h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="col-span-2 h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
               <input
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="City"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
             </div>
 
@@ -1745,7 +1745,7 @@ function AddBatchStudentModal({
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value)}
                 placeholder="Pincode"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs"
               />
               <input
                 type="number"
@@ -1753,7 +1753,7 @@ function AddBatchStudentModal({
                 onChange={(e) => setFeeTotalInr(Number(e.target.value))}
                 placeholder="Total Fee ₹"
                 title="Total Course Fee (INR)"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs tabular-nums"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs tabular-nums"
               />
               <input
                 type="number"
@@ -1761,12 +1761,12 @@ function AddBatchStudentModal({
                 onChange={(e) => setFeePaidInr(Number(e.target.value))}
                 placeholder="Paid ₹"
                 title="Fee Paid (INR)"
-                className="h-10 rounded-xl border border-[#11221E]/15 px-3 text-xs tabular-nums"
+                className="h-10 rounded-xl border border-ink-primary/15 px-3 text-xs tabular-nums"
               />
               <select
                 value={paymentMode}
                 onChange={(e) => setPaymentMode(e.target.value)}
-                className="h-10 rounded-xl border border-[#11221E]/15 px-2 text-xs"
+                className="h-10 rounded-xl border border-ink-primary/15 px-2 text-xs"
               >
                 <option value="UPI">UPI</option>
                 <option value="Cash">Cash</option>
@@ -1780,7 +1780,7 @@ function AddBatchStudentModal({
         <button
           type="submit"
           disabled={saving}
-          className="h-11 w-full rounded-full bg-[#0F5C4D] text-xs font-semibold text-white hover:bg-[#0E3B31] disabled:opacity-60"
+          className="h-11 w-full rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
         >
           {saving ? "Saving Student..." : "Confirm Batch Admission"}
         </button>
@@ -1873,14 +1873,14 @@ export function StudentProfileModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3 p-6">
         {batches.length > 0 && (
-          <div className="rounded-xl border border-[#0F5C4D]/20 bg-[#F3F8F6] p-3">
-            <label className="mb-1 block text-[11px] font-bold text-[#0E3B31] uppercase">
+          <div className="rounded-xl border border-brand-primary/20 bg-brand-wash-soft p-3">
+            <label className="mb-1 block text-[11px] font-bold text-brand-deep uppercase">
               Assign Studio Batch (Unlocks Student Portal for Email)
             </label>
             <select
               value={batchId}
               onChange={(e) => setBatchId(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs font-semibold text-[#11221E]"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs font-semibold text-ink-primary"
             >
               <option value="">Unassigned (Pending Approval)</option>
               {batches.map((b) => {
@@ -1906,36 +1906,36 @@ export function StudentProfileModal({
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Full Name *</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Full Name *</label>
             <input
               required
               value={studentName}
               onChange={(e) => setStudentName(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">WhatsApp *</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">WhatsApp *</label>
             <input
               required
               value={whatsappPhone}
               onChange={(e) => setWhatsappPhone(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Alt Phone</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Alt Phone</label>
             <input
               value={alternatePhone}
               onChange={(e) => setAlternatePhone(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
               Portal Email {batchId ? "*" : ""}
             </label>
             <input
@@ -1944,109 +1944,109 @@ export function StudentProfileModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@gmail.com"
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">DOB</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">DOB</label>
             <input
               type="date"
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
               Guardian Name
             </label>
             <input
               value={guardianName}
               onChange={(e) => setGuardianName(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
               Guardian Phone
             </label>
             <input
               value={guardianPhone}
               onChange={(e) => setGuardianPhone(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
           <div className="col-span-2">
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Address</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Address</label>
             <input
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">City</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">City</label>
             <input
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-4 gap-2.5">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Pincode</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Pincode</label>
             <input
               value={pincode}
               onChange={(e) => setPincode(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Admission</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Admission</label>
             <input
               type="date"
               value={admissionDate}
               onChange={(e) => setAdmissionDate(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Fee ₹</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Fee ₹</label>
             <input
               type="number"
               value={feeTotalInr}
               onChange={(e) => setFeeTotalInr(Number(e.target.value))}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs tabular-nums"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs tabular-nums"
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Paid ₹</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Paid ₹</label>
             <input
               type="number"
               value={feePaidInr}
               onChange={(e) => setFeePaidInr(Number(e.target.value))}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs tabular-nums"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs tabular-nums"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
               Payment Mode
             </label>
             <select
               value={paymentMode}
               onChange={(e) => setPaymentMode(e.target.value)}
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             >
               <option value="UPI">UPI</option>
               <option value="Cash">Cash</option>
@@ -2055,7 +2055,7 @@ export function StudentProfileModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">Status</label>
+            <label className="mb-1 block text-[11px] font-semibold text-ink-primary">Status</label>
             <select
               value={status}
               onChange={(e) =>
@@ -2063,7 +2063,7 @@ export function StudentProfileModal({
                   e.target.value as "pending" | "confirmed" | "active" | "completed"
                 )
               }
-              className="h-9 w-full rounded-xl border border-[#11221E]/15 px-3 text-xs"
+              className="h-9 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
             >
               <option value="pending">pending</option>
               <option value="confirmed">confirmed</option>
@@ -2076,7 +2076,7 @@ export function StudentProfileModal({
         <button
           type="submit"
           disabled={saving}
-          className="h-11 w-full rounded-full bg-[#0F5C4D] text-xs font-semibold text-white hover:bg-[#0E3B31] disabled:opacity-60"
+          className="h-11 w-full rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
         >
           {saving ? "Saving..." : "Save Student Record"}
         </button>

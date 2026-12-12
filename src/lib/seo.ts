@@ -96,7 +96,7 @@ export function buildStudioJsonLdGraph(params: {
         ],
         sameAs: [
           "https://www.instagram.com/sarah_ann_aari_designer/",
-          "https://www.youtube.com/@sarahannaaridesigner",
+          "https://www.youtube.com/@sarah_ann_aari_designer",
         ],
         openingHoursSpecification: params.slots
           .filter((s) => s.isActive)

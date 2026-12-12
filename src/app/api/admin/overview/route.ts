@@ -18,6 +18,7 @@ import {
 } from "@/db/schema";
 import { hasAdminPermission, isSuperAdminUser, requireInstructor } from "@/lib/auth";
 import { getStudioTodayIso, resolveBatchScheduledDays } from "@/lib/dates";
+import { getStudioVisualSettings } from "@/lib/theme";
 
 export async function GET() {
   const auth = await requireInstructor();
@@ -125,8 +126,15 @@ export async function GET() {
   const enrollmentMap = new Map(enrollmentRows.map((e) => [e.id, e]));
   const batchMap = new Map(batchRows.map((b) => [b.id, b]));
 
+  const visual = await getStudioVisualSettings();
+
   return NextResponse.json({
     todayIso,
+    theme: visual.effectiveTheme,
+    festivalMode: visual.festivalMode,
+    activeFestival: visual.activeFestival,
+    anniversaryDate: visual.anniversaryDate,
+    festivalAutoTheme: visual.festivalAutoTheme,
     enrollments: canRegistrations || canBatches || canClasses
       ? enrollmentRows.map((e) => ({
           ...e,

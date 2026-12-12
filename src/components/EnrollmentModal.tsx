@@ -141,7 +141,7 @@ export function EnrollmentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#11221E]/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Class Enrollment and Free Trial"
@@ -149,13 +149,13 @@ export function EnrollmentModal({
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#11221E]/10 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-[#11221E]/10 bg-[#F3F8F6] px-6 py-4">
+      <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-ink-primary/10 bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-ink-primary/10 bg-brand-wash-soft px-6 py-4">
           <div>
-            <p className="text-xs font-semibold text-[#0F5C4D] uppercase">
+            <p className="text-xs font-semibold text-brand-text uppercase">
               Kodungaiyur Studio · Online Live
             </p>
-            <h3 className="font-display text-2xl font-bold text-[#11221E] uppercase">
+            <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
               {isFreeTrial ? "Book Free Aari Trial" : "Enroll in Aari Batch"}
             </h3>
           </div>
@@ -163,7 +163,7 @@ export function EnrollmentModal({
             type="button"
             onClick={handleClose}
             aria-label="Close modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#11221E]/15 bg-white text-[#11221E] hover:bg-[#E6F3EE]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-ink-primary/15 bg-white text-ink-primary hover:bg-brand-wash"
           >
             <X className="h-4 w-4" />
           </button>
@@ -171,17 +171,17 @@ export function EnrollmentModal({
 
         {confirmation ? (
           <div className="space-y-5 p-8 text-center">
-            <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#E6F3EE] text-[#0F5C4D]">
+            <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-brand-wash text-brand-text">
               <Check className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#0F5C4D] uppercase">
+              <p className="text-xs font-semibold text-brand-text uppercase">
                 Saved to Studio Roster
               </p>
-              <h4 className="font-display mt-1 text-3xl font-bold text-[#11221E] uppercase">
+              <h4 className="font-display mt-1 text-3xl font-bold text-ink-primary uppercase">
                 Reference #{confirmation.referenceCode}
               </h4>
-              <p className="mt-2 text-xs text-[#4A5E58]">
+              <p className="mt-2 text-xs text-ink-muted">
                 Send your reference ID to WhatsApp (+91 73051 05037) to confirm your slot.
               </p>
             </div>
@@ -190,7 +190,7 @@ export function EnrollmentModal({
                 href={confirmation.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#0F5C4D] px-6 text-xs font-semibold text-white hover:bg-[#0E3B31]"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-primary px-6 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
               >
                 <MessageCircle className="h-4 w-4" />
                 Confirm on WhatsApp
@@ -198,7 +198,7 @@ export function EnrollmentModal({
               <button
                 type="button"
                 onClick={handleClose}
-                className="inline-flex h-10 items-center justify-center rounded-full border border-[#11221E]/15 px-6 text-xs font-semibold text-[#11221E] hover:bg-[#F3F8F6]"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-ink-primary/15 px-6 text-xs font-semibold text-ink-primary hover:bg-brand-wash-soft"
               >
                 Done
               </button>
@@ -206,14 +206,14 @@ export function EnrollmentModal({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 p-6">
-            <div className="grid grid-cols-2 gap-2 rounded-full bg-[#F3F8F6] p-1">
+            <div className="grid grid-cols-2 gap-2 rounded-full bg-brand-wash-soft p-1">
               <button
                 type="button"
                 onClick={() => setIsFreeTrial(true)}
                 className={`h-9 rounded-full text-xs font-semibold transition ${
                   isFreeTrial
-                    ? "bg-[#0F5C4D] text-white"
-                    : "text-[#4A5E58] hover:text-[#11221E]"
+                    ? "bg-brand-primary text-brand-on-primary"
+                    : "text-ink-muted hover:text-ink-primary"
                 }`}
               >
                 Free Trial Class
@@ -223,8 +223,8 @@ export function EnrollmentModal({
                 onClick={() => setIsFreeTrial(false)}
                 className={`h-9 rounded-full text-xs font-semibold transition ${
                   !isFreeTrial
-                    ? "bg-[#0F5C4D] text-white"
-                    : "text-[#4A5E58] hover:text-[#11221E]"
+                    ? "bg-brand-primary text-brand-on-primary"
+                    : "text-ink-muted hover:text-ink-primary"
                 }`}
               >
                 Full Batch Enrollment
@@ -233,7 +233,7 @@ export function EnrollmentModal({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Full Name *
                 </label>
                 <input
@@ -241,11 +241,11 @@ export function EnrollmentModal({
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="Divya Ramesh"
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E] outline-none focus:border-[#0F5C4D]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   WhatsApp Number *
                 </label>
                 <input
@@ -253,14 +253,14 @@ export function EnrollmentModal({
                   value={whatsappPhone}
                   onChange={(e) => setWhatsappPhone(e.target.value)}
                   placeholder="10-digit WhatsApp"
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E] outline-none focus:border-[#0F5C4D]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Course Track
                 </label>
                 <select
@@ -268,7 +268,7 @@ export function EnrollmentModal({
                   onChange={(e) =>
                     setCourseId(e.target.value ? Number(e.target.value) : null)
                   }
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E] outline-none focus:border-[#0F5C4D]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
                 >
                   <option value="">General Free Trial</option>
                   {courses.map((course) => (
@@ -279,7 +279,7 @@ export function EnrollmentModal({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Email (Portal Sync)
                 </label>
                 <input
@@ -287,14 +287,14 @@ export function EnrollmentModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="optional@gmail.com"
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E] outline-none focus:border-[#0F5C4D]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Mode
                 </label>
                 <select
@@ -304,7 +304,7 @@ export function EnrollmentModal({
                       e.target.value as "Online Live" | "Chennai Studio" | "Hybrid"
                     )
                   }
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                 >
                   <option value="Online Live">Online Live</option>
                   <option value="Chennai Studio">Chennai Studio</option>
@@ -312,7 +312,7 @@ export function EnrollmentModal({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Level
                 </label>
                 <select
@@ -326,7 +326,7 @@ export function EnrollmentModal({
                         | "Intermediate"
                     )
                   }
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                 >
                   <option value="Complete Beginner">Complete Beginner</option>
                   <option value="Basic Chain Stitch">Basic Chain Stitch</option>
@@ -335,13 +335,13 @@ export function EnrollmentModal({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Preferred Slot
                 </label>
                 <select
                   value={preferredSlot}
                   onChange={(e) => setPreferredSlot(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                  className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                 >
                   {slotOptions.map((opt) => (
                     <option key={opt.key} value={opt.value}>
@@ -353,90 +353,90 @@ export function EnrollmentModal({
             </div>
 
             {!isFreeTrial && (
-              <div className="space-y-3 rounded-2xl border border-[#11221E]/10 bg-[#F3F8F6] p-4">
-                <p className="text-[11px] font-bold tracking-wider text-[#0F5C4D] uppercase">
+              <div className="space-y-3 rounded-2xl border border-ink-primary/10 bg-brand-wash-soft p-4">
+                <p className="text-[11px] font-bold tracking-wider text-brand-text uppercase">
                   Student Admission Details
                 </p>
                 <div className="grid gap-2.5 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Alternate Phone
                     </label>
                     <input
                       value={alternatePhone}
                       onChange={(e) => setAlternatePhone(e.target.value)}
                       placeholder="Secondary number"
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Date of Birth
                     </label>
                     <input
                       type="date"
                       value={dateOfBirth}
                       onChange={(e) => setDateOfBirth(e.target.value)}
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       City
                     </label>
                     <input
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="e.g., Chennai"
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-3">
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Residential Address
                     </label>
                     <input
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="House / Street / Area"
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Pincode
                     </label>
                     <input
                       value={pincode}
                       onChange={(e) => setPincode(e.target.value)}
                       placeholder="6-Digit Pincode"
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Guardian / Parent Name
                     </label>
                     <input
                       value={guardianName}
                       onChange={(e) => setGuardianName(e.target.value)}
                       placeholder="Guardian or Emergency Contact"
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Guardian Phone
                     </label>
                     <input
                       value={guardianPhone}
                       onChange={(e) => setGuardianPhone(e.target.value)}
                       placeholder="Emergency Contact Number"
-                      className="h-9 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-9 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
@@ -444,7 +444,7 @@ export function EnrollmentModal({
             )}
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+              <label className="mb-1 block text-xs font-semibold text-ink-primary">
                 Notes (Optional)
               </label>
               <textarea
@@ -452,7 +452,7 @@ export function EnrollmentModal({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Starter kit or timing questions..."
-                className="w-full rounded-xl border border-[#11221E]/15 bg-white p-3 text-xs text-[#11221E] outline-none focus:border-[#0F5C4D]"
+                className="w-full rounded-xl border border-ink-primary/15 bg-white p-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
               />
             </div>
 
@@ -465,7 +465,7 @@ export function EnrollmentModal({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#0F5C4D] text-xs font-semibold text-white transition hover:bg-[#0E3B31] disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
             >
               {submitting
                 ? "Saving..."

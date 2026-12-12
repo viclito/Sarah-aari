@@ -25,7 +25,7 @@ export async function GET() {
     `Admissions & Free Trial Desk (WhatsApp): ${STUDIO_WHATSAPP.classesDisplay}`,
     `Material Kits & Courier Desk (WhatsApp): ${STUDIO_WHATSAPP.materialsDisplay}`,
     "Instagram: https://www.instagram.com/sarah_ann_aari_designer/",
-    "YouTube: https://www.youtube.com/@sarahannaaridesigner",
+    "YouTube: https://www.youtube.com/@sarah_ann_aari_designer",
     "",
     "---",
     "",

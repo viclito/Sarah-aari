@@ -1,13 +1,15 @@
 import { getSessionUser } from "@/lib/auth";
 import { getPublicCatalog } from "@/lib/catalog";
 import { buildStudioJsonLdGraph } from "@/lib/seo";
+import { getStudioTheme } from "@/lib/theme";
 import { StorefrontClient } from "@/components/StorefrontClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [user, catalog] = await Promise.all([
+  const [user, theme, catalog] = await Promise.all([
     getSessionUser(),
+    getStudioTheme(),
     getPublicCatalog().catch(() => ({
       courses: [],
       materials: [],
@@ -32,6 +34,7 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <StorefrontClient
+        theme={theme}
         user={
           user
             ? {

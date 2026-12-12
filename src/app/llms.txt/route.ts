@@ -29,7 +29,7 @@ export async function GET() {
     `- Classes & Admissions WhatsApp: ${STUDIO_WHATSAPP.classesDisplay}`,
     `- Material Store WhatsApp: ${STUDIO_WHATSAPP.materialsDisplay}`,
     "- Instagram: https://www.instagram.com/sarah_ann_aari_designer/",
-    "- YouTube: https://www.youtube.com/@sarahannaaridesigner",
+    "- YouTube: https://www.youtube.com/@sarah_ann_aari_designer",
     "- Learning Modes: Kodungaiyur Studio, Online Live, Hybrid",
     "- Material Shipping: Pan-India courier (free shipping above Rs. 1,999)",
     "",

@@ -35,6 +35,7 @@ import type {
 import { BrandLogo } from "./BrandLogo";
 import { PhotoUploadField } from "./PhotoUploadField";
 import { isNavbarAdmin, Navbar, type NavbarUser } from "./Navbar";
+import { resolveThemedImage, type StudioThemeKey } from "@/lib/theme-shared";
 import { buildWhatsAppUrl, STUDIO_WHATSAPP } from "@/lib/whatsapp";
 
 interface PortalBatch extends StudioBatch {
@@ -87,9 +88,11 @@ function initials(name: string): string {
 }
 
 export function PortalClient({
+  theme,
   initialUser,
   authError,
 }: {
+  theme: StudioThemeKey;
   initialUser: NavbarUser | null;
   authError?: string;
 }) {
@@ -294,19 +297,19 @@ export function PortalClient({
     return (
       <>
         <Navbar user={null} />
-        <PortalGatewayBackdrop step={1}>
+        <PortalGatewayBackdrop theme={theme} step={1}>
           <div className="space-y-6">
             <div>
-              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#E3F3EE] text-[#0F5C4D]">
+              <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-wash text-brand-text">
                 <Lock className="h-5 w-5" />
               </div>
-              <p className="mt-4 text-[11px] font-bold tracking-wider text-[#0F5C4D] uppercase">
+              <p className="mt-4 text-[11px] font-bold tracking-wider text-brand-text uppercase">
                 Student Identity Verification
               </p>
-              <h2 className="font-display mt-1 text-3xl font-bold text-[#11221E] uppercase">
+              <h2 className="font-display mt-1 text-3xl font-bold text-ink-primary uppercase">
                 Sign In to Student Portal
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#4A5E58] text-pretty">
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted text-pretty">
                 Access your assigned batch schedule, daily attendance register, fee statement, and
                 stitch feedback using the Google email ID registered with Sarah Ann Aari Studio.
               </p>
@@ -320,15 +323,15 @@ export function PortalClient({
 
             <a
               href="/api/auth/google"
-              className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-[#0F5C4D] text-xs font-semibold text-white shadow-sm transition hover:bg-[#0E3B31]"
+              className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary shadow-sm transition hover:bg-brand-hover"
             >
               <ShieldCheck className="h-4 w-4" />
               Continue with Google
             </a>
 
-            <div className="rounded-2xl border border-[#11221E]/10 bg-[#F4F7F6] p-4 text-xs text-[#4A5E58]">
+            <div className="rounded-2xl border border-ink-primary/10 bg-brand-canvas p-4 text-xs text-ink-muted">
               New student? Sign in with Google first to link your email, or{" "}
-              <Link href="/#classes" className="font-semibold text-[#0F5C4D] underline">
+              <Link href="/#classes" className="font-semibold text-brand-text underline">
                 browse studio classes &amp; fee tracks
               </Link>{" "}
               on our main page.
@@ -351,30 +354,30 @@ export function PortalClient({
     return (
       <>
         <Navbar user={initialUser} />
-        <PortalGatewayBackdrop step={hasSubmittedRequest ? 2 : 1}>
+        <PortalGatewayBackdrop theme={theme} step={hasSubmittedRequest ? 2 : 1}>
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="truncate rounded-full bg-[#F4F7F6] px-3 py-1 text-[11px] font-semibold text-[#4A5E58]">
+              <span className="truncate rounded-full bg-brand-canvas px-3 py-1 text-[11px] font-semibold text-ink-muted">
                 {initialUser.email}
               </span>
             </div>
 
             <div>
-              <h2 className="font-display text-3xl font-bold text-[#11221E] uppercase">
+              <h2 className="font-display text-3xl font-bold text-ink-primary uppercase">
                 {hasSubmittedRequest
                   ? "Wait for Administration Approval"
                   : "Request Batch Placement"}
               </h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#4A5E58] text-pretty">
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-muted text-pretty">
                 {hasSubmittedRequest ? (
                   <>
                     Your request is queued with our academy team. As soon as an administrator links{" "}
-                    <strong className="text-[#11221E]">{initialUser.email}</strong> to your assigned
+                    <strong className="text-ink-primary">{initialUser.email}</strong> to your assigned
                     batch, your full student dashboard will unlock automatically.
                   </>
                 ) : (
                   <>
-                    Signed in as <strong className="text-[#11221E]">{initialUser.email}</strong>.
+                    Signed in as <strong className="text-ink-primary">{initialUser.email}</strong>.
                     Only students whose email has been added to a batch by studio administration can
                     access the portal. Submit your admission details below for approval.
                   </>
@@ -383,7 +386,7 @@ export function PortalClient({
             </div>
 
             {reqMessage && (
-              <div className="flex items-center gap-2 rounded-xl border border-[#0F5C4D]/20 bg-[#E3F3EE] px-4 py-3 text-xs font-semibold text-[#0E3B31]">
+              <div className="flex items-center gap-2 rounded-xl border border-brand-primary/20 bg-brand-wash px-4 py-3 text-xs font-semibold text-brand-deep">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{reqMessage}</span>
               </div>
@@ -398,38 +401,38 @@ export function PortalClient({
             {hasSubmittedRequest ? (
               <div className="space-y-4">
                 {/* EXECUTIVE APPROVAL TRACKER */}
-                <div className="space-y-2.5 rounded-2xl border border-[#11221E]/10 bg-[#F4F7F6] p-4">
+                <div className="space-y-2.5 rounded-2xl border border-ink-primary/10 bg-brand-canvas p-4">
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F5C4D] text-white">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-on-primary">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-bold text-[#11221E]">Google Account Verified</p>
-                      <p className="truncate text-[11px] text-[#4A5E58]">{initialUser.email}</p>
+                      <p className="font-bold text-ink-primary">Google Account Verified</p>
+                      <p className="truncate text-[11px] text-ink-muted">{initialUser.email}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0F5C4D] text-white">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-primary text-brand-on-primary">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-bold text-[#11221E]">
+                      <p className="font-bold text-ink-primary">
                         Request Recorded ({latestReq.referenceCode})
                       </p>
-                      <p className="text-[11px] text-[#4A5E58]">
+                      <p className="text-[11px] text-ink-muted">
                         {latestReq.learningMode} · {latestReq.preferredSlot}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#0F5C4D] bg-white text-[#0F5C4D]">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-brand-primary bg-white text-brand-text">
                       <Clock className="h-3.5 w-3.5" />
                     </span>
                     <div>
-                      <p className="font-bold text-[#0F5C4D]">
+                      <p className="font-bold text-brand-text">
                         Administration Batch Placement (In Progress)
                       </p>
-                      <p className="text-[11px] text-[#4A5E58]">
+                      <p className="text-[11px] text-ink-muted">
                         Waiting for studio coordinator to assign your batch.
                       </p>
                     </div>
@@ -437,7 +440,7 @@ export function PortalClient({
                 </div>
 
                 {pendingList.length > 1 && (
-                  <p className="text-[11px] text-[#4A5E58]">
+                  <p className="text-[11px] text-ink-muted">
                     {pendingList.length} pending requests linked to this account.
                   </p>
                 )}
@@ -449,7 +452,7 @@ export function PortalClient({
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#0F5C4D]/25 bg-[#E3F3EE] text-xs font-semibold text-[#0E3B31] transition hover:bg-[#CFE7DF]"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand-primary/25 bg-brand-wash text-xs font-semibold text-brand-deep transition hover:bg-brand-on-dark"
                 >
                   <MessageCircle className="h-4 w-4" />
                   Contact Studio Desk on WhatsApp
@@ -458,11 +461,11 @@ export function PortalClient({
             ) : (
               <form
                 onSubmit={handleSubmitBatchRequest}
-                className="space-y-3 rounded-2xl border border-[#11221E]/10 bg-[#F4F7F6] p-4 sm:p-5"
+                className="space-y-3 rounded-2xl border border-ink-primary/10 bg-brand-canvas p-4 sm:p-5"
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Full Name *
                     </label>
                     <input
@@ -470,11 +473,11 @@ export function PortalClient({
                       value={reqName}
                       onChange={(e) => setReqName(e.target.value)}
                       placeholder="Your Full Name"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       WhatsApp Phone *
                     </label>
                     <input
@@ -482,25 +485,25 @@ export function PortalClient({
                       value={reqPhone}
                       onChange={(e) => setReqPhone(e.target.value)}
                       placeholder="10-Digit Number"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Alternate Phone
                     </label>
                     <input
                       value={reqAltPhone}
                       onChange={(e) => setReqAltPhone(e.target.value)}
                       placeholder="Optional Secondary Number"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Date of Birth *
                     </label>
                     <input
@@ -508,14 +511,14 @@ export function PortalClient({
                       required
                       value={reqDob}
                       onChange={(e) => setReqDob(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Guardian / Parent Name *
                     </label>
                     <input
@@ -523,11 +526,11 @@ export function PortalClient({
                       value={reqGuardianName}
                       onChange={(e) => setReqGuardianName(e.target.value)}
                       placeholder="Parent or Spouse Name"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Guardian Phone *
                     </label>
                     <input
@@ -535,13 +538,13 @@ export function PortalClient({
                       value={reqGuardianPhone}
                       onChange={(e) => setReqGuardianPhone(e.target.value)}
                       placeholder="Emergency Contact Number"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                  <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                     Residential Address *
                   </label>
                   <input
@@ -549,13 +552,13 @@ export function PortalClient({
                     value={reqAddress}
                     onChange={(e) => setReqAddress(e.target.value)}
                     placeholder="House / Street / Area"
-                    className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                    className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                   />
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       City *
                     </label>
                     <input
@@ -563,11 +566,11 @@ export function PortalClient({
                       value={reqCity}
                       onChange={(e) => setReqCity(e.target.value)}
                       placeholder="e.g., Chennai"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Pincode *
                     </label>
                     <input
@@ -575,20 +578,20 @@ export function PortalClient({
                       value={reqPincode}
                       onChange={(e) => setReqPincode(e.target.value)}
                       placeholder="6-Digit Pincode"
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Course Track
                     </label>
                     <select
                       value={reqCourseId}
                       onChange={(e) => setReqCourseId(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     >
                       <option value="">General Aari Batch</option>
                       {availCourses.map((c) => (
@@ -599,7 +602,7 @@ export function PortalClient({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                    <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                       Learning Mode
                     </label>
                     <select
@@ -609,7 +612,7 @@ export function PortalClient({
                           e.target.value as "Online Live" | "Chennai Studio" | "Hybrid"
                         )
                       }
-                      className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                      className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                     >
                       <option value="Hybrid">Hybrid</option>
                       <option value="Chennai Studio">Chennai Studio</option>
@@ -619,13 +622,13 @@ export function PortalClient({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                  <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                     Preferred Batch Slot
                   </label>
                   <select
                     value={reqSlot}
                     onChange={(e) => setReqSlot(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                    className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                   >
                     {availSlots.length > 0 ? (
                       availSlots.map((s) => (
@@ -642,32 +645,32 @@ export function PortalClient({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-[#11221E]">
+                  <label className="mb-1 block text-[11px] font-semibold text-ink-primary">
                     Note to Administration (Optional)
                   </label>
                   <input
                     value={reqNotes}
                     onChange={(e) => setReqNotes(e.target.value)}
                     placeholder="e.g., Joined Weekend Bridal batch, paid advance fee"
-                    className="h-10 w-full rounded-xl border border-[#11221E]/15 bg-white px-3 text-xs text-[#11221E]"
+                    className="h-10 w-full rounded-xl border border-ink-primary/15 bg-white px-3 text-xs text-ink-primary"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={reqSubmitting}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#0F5C4D] text-xs font-semibold text-white transition hover:bg-[#0E3B31] disabled:opacity-60"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
                 >
                   {reqSubmitting ? "Submitting Request..." : "Submit Batch Access Request"}
                 </button>
               </form>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#11221E]/10 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/10 pt-4">
               <button
                 type="button"
                 onClick={() => void loadOverview()}
-                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0F5C4D] px-4 text-xs font-semibold text-white hover:bg-[#0E3B31]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Check Approval Status
@@ -675,7 +678,7 @@ export function PortalClient({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#11221E]/15 bg-white px-4 text-xs font-semibold text-[#11221E] hover:bg-[#F4F7F6]"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-canvas"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Switch Account
@@ -688,19 +691,19 @@ export function PortalClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7F6] text-[#11221E] lg:flex">
+    <div className="min-h-screen bg-brand-canvas text-ink-primary lg:flex">
       {/* DESKTOP SIDEBAR */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[#11221E]/10 bg-white">
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-ink-primary/10 bg-white">
         <div>
-          <div className="flex h-16 items-center justify-between border-b border-[#11221E]/10 px-6">
+          <div className="flex h-16 items-center justify-between border-b border-ink-primary/10 px-6">
             <BrandLogo short size="sm" />
-            <span className="rounded-full bg-[#E3F3EE] px-2.5 py-0.5 text-[10px] font-bold text-[#0F5C4D] uppercase">
+            <span className="rounded-full bg-brand-wash px-2.5 py-0.5 text-[10px] font-bold text-brand-text uppercase">
               Student
             </span>
           </div>
 
           <div className="p-4">
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-[#4A5E58] uppercase">
+            <p className="px-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
               Learning
             </p>
             <nav className="mt-2 space-y-1">
@@ -714,8 +717,8 @@ export function PortalClient({
                     onClick={() => setSection(item.id)}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
                       active
-                        ? "bg-[#E3F3EE] text-[#0E3B31]"
-                        : "text-[#4A5E58] hover:bg-[#F4F7F6] hover:text-[#11221E]"
+                        ? "bg-brand-wash text-brand-deep"
+                        : "text-ink-muted hover:bg-brand-canvas hover:text-ink-primary"
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
@@ -727,13 +730,13 @@ export function PortalClient({
               })}
             </nav>
 
-            <p className="mt-6 px-3 text-[11px] font-semibold tracking-wider text-[#4A5E58] uppercase">
+            <p className="mt-6 px-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
               Studio
             </p>
             <div className="mt-2 space-y-1">
               <Link
                 href="/"
-                className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#4A5E58] hover:bg-[#F4F7F6] hover:text-[#11221E]"
+                className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-brand-canvas hover:text-ink-primary"
               >
                 <span>Storefront Home</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -741,7 +744,7 @@ export function PortalClient({
               {isNavbarAdmin(initialUser) ? (
                 <Link
                   href="/admin"
-                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#0F5C4D] hover:bg-[#E3F3EE]"
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-brand-text hover:bg-brand-wash"
                 >
                   <span className="flex items-center gap-2">
                     <ShieldCheck className="h-3.5 w-3.5" />
@@ -752,7 +755,7 @@ export function PortalClient({
               ) : (
                 <Link
                   href="/admin"
-                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#4A5E58] hover:bg-[#F4F7F6] hover:text-[#11221E]"
+                  className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-brand-canvas hover:text-ink-primary"
                 >
                   <span>
                     {initialUser.adminStatus === "pending"
@@ -766,24 +769,24 @@ export function PortalClient({
           </div>
         </div>
 
-        <div className="border-t border-[#11221E]/10 p-4">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F4F7F6] p-3">
+        <div className="border-t border-ink-primary/10 p-4">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-canvas p-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0F5C4D] text-xs font-bold text-white">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-brand-on-primary">
                 {initials(initialUser.fullName)}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-[#11221E]">
+                <p className="truncate text-xs font-bold text-ink-primary">
                   {initialUser.fullName}
                 </p>
-                <p className="truncate text-[11px] text-[#4A5E58]">{initialUser.email}</p>
+                <p className="truncate text-[11px] text-ink-muted">{initialUser.email}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={handleLogout}
               aria-label="Sign out"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#4A5E58] hover:bg-white hover:text-[#11221E]"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-white hover:text-ink-primary"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -792,16 +795,16 @@ export function PortalClient({
       </aside>
 
       {/* MOBILE TOP BAR */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[#11221E]/10 bg-white/95 px-4 backdrop-blur-md lg:hidden">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-ink-primary/10 bg-white/95 px-3 backdrop-blur-md lg:hidden">
+        <div className="flex min-w-0 items-center gap-1.5">
           <BrandLogo short size="sm" />
-          <span className="truncate text-xs font-semibold text-[#0F5C4D]">· {activeNav.label}</span>
+          <span className="truncate text-xs font-semibold text-brand-text">· {activeNav.mobileLabel}</span>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {isNavbarAdmin(initialUser) && (
             <Link
               href="/admin"
-              className="inline-flex h-8 items-center rounded-full bg-[#E3F3EE] px-3 text-[11px] font-bold text-[#0F5C4D]"
+              className="inline-flex h-8 items-center rounded-full bg-brand-wash px-2.5 text-[11px] font-bold text-brand-text"
             >
               Admin
             </Link>
@@ -810,17 +813,17 @@ export function PortalClient({
             type="button"
             onClick={() => void loadOverview()}
             aria-label="Refresh"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#11221E]/15 text-[#11221E]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink-primary/15 text-ink-primary"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
             onClick={handleLogout}
             aria-label="Sign out"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#11221E]/15 text-[#11221E]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink-primary/15 text-ink-primary"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5" />
           </button>
         </div>
       </header>
@@ -829,10 +832,10 @@ export function PortalClient({
       <main className="min-w-0 flex-1 p-4 pb-24 sm:p-6 lg:p-8 lg:pb-10">
         <div className="mb-6 hidden items-center justify-between lg:flex">
           <div>
-            <h1 className="font-display text-3xl font-bold text-[#11221E] uppercase">
+            <h1 className="font-display text-3xl font-bold text-ink-primary uppercase">
               {activeNav.label}
             </h1>
-            <p className="text-xs text-[#4A5E58]">
+            <p className="text-xs text-ink-muted">
               Welcome back, {initialUser.fullName}
             </p>
           </div>
@@ -840,14 +843,14 @@ export function PortalClient({
             <button
               type="button"
               onClick={() => void loadOverview()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#11221E]/15 bg-white px-4 text-xs font-semibold text-[#11221E] hover:bg-[#E3F3EE]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
             </button>
             <Link
               href="/#materials"
-              className="inline-flex h-9 items-center rounded-full bg-[#0F5C4D] px-4 text-xs font-semibold text-white hover:bg-[#0E3B31]"
+              className="inline-flex h-9 items-center rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
             >
               Shop Kits
             </Link>
@@ -855,7 +858,7 @@ export function PortalClient({
         </div>
 
         {data?.portalAccess === "admin_preview" && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0F5C4D]/20 bg-[#E3F3EE] px-4 py-2.5 text-xs font-semibold text-[#0E3B31]">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-primary/20 bg-brand-wash px-4 py-2.5 text-xs font-semibold text-brand-deep">
             <span>
               Admin Preview Mode — Student users must be added to a studio batch by email to open
               this portal.
@@ -882,14 +885,14 @@ export function PortalClient({
           <div className="space-y-6">
             {/* 4 SUMMARY CARDS (Desktop 4-col, Mobile 2x2) */}
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl bg-[#0E3B31] p-4 text-white sm:p-5">
-                <p className="text-xs text-[#CFE7DF]">Overall Mastery</p>
+              <div className="rounded-2xl bg-brand-deep p-4 text-white sm:p-5">
+                <p className="text-xs text-brand-on-dark">Overall Mastery</p>
                 <p className="font-display tabular-nums mt-2 text-4xl font-bold">
                   {summary.masteryPct}%
                 </p>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
                   <div
-                    className="h-full rounded-full bg-[#CFE7DF]"
+                    className="h-full rounded-full bg-brand-on-dark"
                     style={{ width: `${Math.max(8, summary.masteryPct)}%` }}
                   />
                 </div>
@@ -898,16 +901,16 @@ export function PortalClient({
               <button
                 type="button"
                 onClick={() => setSection("attendance")}
-                className="card-lift rounded-2xl bg-[#0F5C4D] p-4 text-left text-white sm:p-5"
+                className="card-lift rounded-2xl bg-brand-primary p-4 text-left text-brand-on-primary sm:p-5"
               >
-                <p className="text-xs text-[#E3F3EE]">Attendance Rate</p>
+                <p className="text-xs opacity-80">Attendance Rate</p>
                 <p className="font-display tabular-nums mt-2 text-4xl font-bold">
                   {data?.attendanceSummary?.percentage !== null &&
                   data?.attendanceSummary?.percentage !== undefined
                     ? `${data.attendanceSummary.percentage}%`
                     : "—"}
                 </p>
-                <p className="mt-2 text-[11px] text-[#E3F3EE]">
+                <p className="mt-2 text-[11px] opacity-80">
                   {data?.attendanceSummary?.total
                     ? `${(data.attendanceSummary.present ?? 0) + (data.attendanceSummary.late ?? 0)}/${data.attendanceSummary.total} sessions`
                     : `${summary.enrollments.length} active track(s)`}
@@ -917,13 +920,13 @@ export function PortalClient({
               <button
                 type="button"
                 onClick={() => setSection("syllabus")}
-                className="card-lift rounded-2xl bg-[#E3F3EE] p-4 text-left text-[#11221E] sm:p-5"
+                className="card-lift rounded-2xl bg-brand-wash p-4 text-left text-ink-primary sm:p-5"
               >
-                <p className="text-xs text-[#0F5C4D]">In Review</p>
+                <p className="text-xs font-semibold text-brand-text">In Review</p>
                 <p className="font-display tabular-nums mt-2 text-4xl font-bold">
                   {summary.submitted.length}
                 </p>
-                <p className="mt-2 text-[11px] text-[#4A5E58]">
+                <p className="mt-2 text-[11px] text-ink-muted">
                   {summary.approved.length} approved frames
                 </p>
               </button>
@@ -931,13 +934,13 @@ export function PortalClient({
               <button
                 type="button"
                 onClick={() => setSection("orders")}
-                className="card-lift rounded-2xl border border-[#11221E]/10 bg-white p-4 text-left text-[#11221E] sm:p-5"
+                className="card-lift rounded-2xl border border-ink-primary/10 bg-white p-4 text-left text-ink-primary sm:p-5"
               >
-                <p className="text-xs text-[#4A5E58]">Material Orders</p>
+                <p className="text-xs text-ink-muted">Material Orders</p>
                 <p className="font-display tabular-nums mt-2 text-4xl font-bold">
                   {summary.orders.length}
                 </p>
-                <p className="mt-2 text-[11px] text-[#4A5E58]">Courier tracking</p>
+                <p className="mt-2 text-[11px] text-ink-muted">Courier tracking</p>
               </button>
             </div>
 
@@ -996,9 +999,9 @@ export function PortalClient({
 
             {/* QUICK MOBILE/DESKTOP NEXT ACTION */}
             {summary.enrollments.length === 0 && (
-              <div className="rounded-2xl border border-[#11221E]/10 bg-white p-6 text-sm text-[#4A5E58]">
+              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
                 No classes linked to <strong>{initialUser.email}</strong> yet.{" "}
-                <Link href="/#classes" className="font-semibold text-[#0F5C4D] underline">
+                <Link href="/#classes" className="font-semibold text-brand-text underline">
                   Book a free trial or enroll
                 </Link>{" "}
                 with this email to unlock your module syllabus here.
@@ -1009,7 +1012,7 @@ export function PortalClient({
           <div className="space-y-6">
             {/* ASSIGNED BATCHES & FEES */}
             {summary.enrollments.length === 0 ? (
-              <div className="rounded-2xl border border-[#11221E]/10 bg-white p-6 text-sm text-[#4A5E58]">
+              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
                 No course admissions linked to <strong>{initialUser.email}</strong> yet.
               </div>
             ) : (
@@ -1022,47 +1025,47 @@ export function PortalClient({
                   return (
                     <div
                       key={enr.id}
-                      className="rounded-2xl border border-[#11221E]/10 bg-white p-5"
+                      className="rounded-2xl border border-ink-primary/10 bg-white p-5"
                     >
-                      <div className="flex items-center justify-between text-xs font-bold text-[#0F5C4D]">
+                      <div className="flex items-center justify-between text-xs font-bold text-brand-text">
                         <span>{enr.referenceCode}</span>
-                        <span className="rounded-full bg-[#E3F3EE] px-2.5 py-0.5 uppercase">
+                        <span className="rounded-full bg-brand-wash px-2.5 py-0.5 uppercase">
                           {enr.status}
                         </span>
                       </div>
-                      <h2 className="font-display mt-2 text-2xl font-bold text-[#11221E] uppercase">
+                      <h2 className="font-display mt-2 text-2xl font-bold text-ink-primary uppercase">
                         {batch ? batch.name : enr.preferredSlot}
                       </h2>
-                      <p className="mt-1 text-xs text-[#4A5E58]">
+                      <p className="mt-1 text-xs text-ink-muted">
                         {batch
                           ? `${batch.batchCode} · ${batch.slotLabel}${batch.slotTimeRange ? ` (${batch.slotTimeRange})` : ""} · Instructor: ${batch.instructorName}`
                           : `Mode: ${enr.learningMode} · Pending batch assignment`}
                       </p>
 
-                      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-[#F3F8F6] p-3 text-center">
+                      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-brand-wash-soft p-3 text-center">
                         <div>
-                          <p className="text-[10px] font-semibold text-[#4A5E58] uppercase">
+                          <p className="text-[10px] font-semibold text-ink-muted uppercase">
                             Course Fee
                           </p>
-                          <p className="tabular-nums mt-0.5 text-sm font-bold text-[#11221E]">
+                          <p className="tabular-nums mt-0.5 text-sm font-bold text-ink-primary">
                             ₹{totalFee.toLocaleString("en-IN")}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-semibold text-[#4A5E58] uppercase">
+                          <p className="text-[10px] font-semibold text-ink-muted uppercase">
                             Paid
                           </p>
-                          <p className="tabular-nums mt-0.5 text-sm font-bold text-[#0F5C4D]">
+                          <p className="tabular-nums mt-0.5 text-sm font-bold text-brand-text">
                             ₹{paidFee.toLocaleString("en-IN")}
                           </p>
                         </div>
                         <div>
-                          <p className="text-[10px] font-semibold text-[#4A5E58] uppercase">
+                          <p className="text-[10px] font-semibold text-ink-muted uppercase">
                             Balance
                           </p>
                           <p
                             className={`tabular-nums mt-0.5 text-sm font-bold ${
-                              balance > 0 ? "text-red-700" : "text-[#0F5C4D]"
+                              balance > 0 ? "text-red-700" : "text-brand-text"
                             }`}
                           >
                             ₹{balance.toLocaleString("en-IN")}
@@ -1076,22 +1079,22 @@ export function PortalClient({
             )}
 
             {/* DAILY ATTENDANCE HISTORY */}
-            <div className="rounded-2xl border border-[#11221E]/10 bg-white p-5 sm:p-6">
+            <div className="rounded-2xl border border-ink-primary/10 bg-white p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-xl font-bold text-[#11221E] uppercase">
+                  <h3 className="font-display text-xl font-bold text-ink-primary uppercase">
                     Daily Attendance Register
                   </h3>
-                  <p className="text-xs text-[#4A5E58]">
+                  <p className="text-xs text-ink-muted">
                     Synced live from your Sarah Ann Aari studio batch register.
                   </p>
                 </div>
                 {data?.attendanceSummary && (
                   <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
-                    <span className="rounded-full bg-[#E3F3EE] px-3 py-1 text-[#0F5C4D]">
+                    <span className="rounded-full bg-brand-wash px-3 py-1 text-brand-text">
                       Present: {data.attendanceSummary.present}
                     </span>
-                    <span className="rounded-full bg-[#F4F7F6] px-3 py-1 text-[#11221E]">
+                    <span className="rounded-full bg-brand-canvas px-3 py-1 text-ink-primary">
                       Late: {data.attendanceSummary.late}
                     </span>
                     <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">
@@ -1102,7 +1105,7 @@ export function PortalClient({
               </div>
 
               {(data?.attendance ?? []).length === 0 ? (
-                <div className="mt-4 rounded-xl bg-[#F4F7F6] p-6 text-center text-xs text-[#4A5E58]">
+                <div className="mt-4 rounded-xl bg-brand-canvas p-6 text-center text-xs text-ink-muted">
                   No attendance sessions recorded yet for your account.
                 </div>
               ) : (
@@ -1110,19 +1113,19 @@ export function PortalClient({
                   {(data?.attendance ?? []).map((att) => (
                     <div
                       key={att.id}
-                      className="flex items-center justify-between rounded-xl border border-[#11221E]/10 bg-[#F4F7F6] px-4 py-3 text-xs"
+                      className="flex items-center justify-between rounded-xl border border-ink-primary/10 bg-brand-canvas px-4 py-3 text-xs"
                     >
-                      <span className="flex items-center gap-2 font-semibold text-[#11221E]">
-                        <CalendarDays className="h-3.5 w-3.5 text-[#0F5C4D]" />
+                      <span className="flex items-center gap-2 font-semibold text-ink-primary">
+                        <CalendarDays className="h-3.5 w-3.5 text-brand-text" />
                         {att.attendanceDate}
                       </span>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                           att.status === "present"
-                            ? "bg-[#0F5C4D] text-white"
+                            ? "bg-brand-primary text-brand-on-primary"
                             : att.status === "absent"
                             ? "bg-red-100 text-red-700"
-                            : "bg-white text-[#11221E]"
+                            : "bg-white text-ink-primary"
                         }`}
                       >
                         {att.status}
@@ -1136,7 +1139,7 @@ export function PortalClient({
         ) : section === "syllabus" ? (
           <div className="space-y-6">
             {summary.enrollments.length === 0 ? (
-              <div className="rounded-2xl border border-[#11221E]/10 bg-white p-6 text-sm text-[#4A5E58]">
+              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
                 No enrollments matched <strong>{initialUser.email}</strong> yet.
               </div>
             ) : (
@@ -1148,13 +1151,13 @@ export function PortalClient({
                 return (
                   <div
                     key={enr.id}
-                    className="rounded-2xl border border-[#11221E]/10 bg-white p-6"
+                    className="rounded-2xl border border-ink-primary/10 bg-white p-6"
                   >
-                    <div className="border-b border-[#11221E]/10 pb-4">
-                      <p className="tabular-nums text-xs font-bold text-[#0F5C4D] uppercase">
+                    <div className="border-b border-ink-primary/10 pb-4">
+                      <p className="tabular-nums text-xs font-bold text-brand-text uppercase">
                         {enr.referenceCode} · {enr.learningMode} · {enr.status}
                       </p>
-                      <h2 className="font-display mt-1 text-2xl font-bold text-[#11221E] uppercase">
+                      <h2 className="font-display mt-1 text-2xl font-bold text-ink-primary uppercase">
                         {course?.title || "Free Trial Consultation"}
                       </h2>
                     </div>
@@ -1169,23 +1172,23 @@ export function PortalClient({
                           return (
                             <div
                               key={mod.id}
-                              className="flex flex-col justify-between rounded-2xl bg-[#F4F7F6] p-4"
+                              className="flex flex-col justify-between rounded-2xl bg-brand-canvas p-4"
                             >
                               <div>
                                 <div className="flex items-center justify-between text-xs font-bold">
-                                  <span className="text-[#0F5C4D]">
+                                  <span className="text-brand-text">
                                     Module {mod.moduleOrder}
                                   </span>
-                                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] uppercase text-[#11221E]">
+                                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] uppercase text-ink-primary">
                                     {status.replace("_", " ")}
                                   </span>
                                 </div>
-                                <h3 className="mt-1.5 text-sm font-bold text-[#11221E]">
+                                <h3 className="mt-1.5 text-sm font-bold text-ink-primary">
                                   {mod.title}
                                 </h3>
-                                <p className="mt-1 text-xs text-[#4A5E58]">{mod.description}</p>
+                                <p className="mt-1 text-xs text-ink-muted">{mod.description}</p>
                                 {prog?.instructorFeedback && (
-                                  <p className="mt-2 rounded-xl bg-white p-2.5 text-xs text-[#11221E]">
+                                  <p className="mt-2 rounded-xl bg-white p-2.5 text-xs text-ink-primary">
                                     <strong>Instructor:</strong> {prog.instructorFeedback}
                                   </p>
                                 )}
@@ -1197,7 +1200,7 @@ export function PortalClient({
                                   setSubmissionUrl(prog?.submissionImageUrl ?? "");
                                   setStudentNotes(prog?.studentNotes ?? "");
                                 }}
-                                className="mt-4 inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#0F5C4D] px-4 text-xs font-semibold text-white hover:bg-[#0E3B31]"
+                                className="mt-4 inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
                               >
                                 <Upload className="h-3.5 w-3.5" />
                                 {prog ? "Update Practice Photo" : "Submit Practice Frame"}
@@ -1215,32 +1218,32 @@ export function PortalClient({
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {summary.orders.length === 0 ? (
-              <div className="rounded-2xl border border-[#11221E]/10 bg-white p-6 text-sm text-[#4A5E58] sm:col-span-2">
+              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted sm:col-span-2">
                 No material orders linked to <strong>{initialUser.email}</strong> yet.
               </div>
             ) : (
               summary.orders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="rounded-2xl border border-[#11221E]/10 bg-white p-5"
+                  className="rounded-2xl border border-ink-primary/10 bg-white p-5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="tabular-nums text-xs font-bold text-[#0F5C4D]">
+                    <span className="tabular-nums text-xs font-bold text-brand-text">
                       {ord.orderCode}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F3EE] px-3 py-1 text-xs font-semibold text-[#0F5C4D] uppercase">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-wash px-3 py-1 text-xs font-semibold text-brand-text uppercase">
                       <Package className="h-3.5 w-3.5" />
                       {ord.courierStatus}
                     </span>
                   </div>
-                  <p className="tabular-nums mt-2 text-lg font-bold text-[#11221E]">
+                  <p className="tabular-nums mt-2 text-lg font-bold text-ink-primary">
                     ₹{ord.totalInr.toLocaleString("en-IN")}
                   </p>
-                  <p className="mt-1 text-xs text-[#4A5E58]">
+                  <p className="mt-1 text-xs text-ink-muted">
                     {ord.items.map((it) => `${it.materialName} ×${it.quantity}`).join(", ")}
                   </p>
                   {ord.trackingNumber && (
-                    <p className="tabular-nums mt-2 text-xs font-semibold text-[#0F5C4D]">
+                    <p className="tabular-nums mt-2 text-xs font-semibold text-brand-text">
                       Tracking ID: {ord.trackingNumber}
                     </p>
                   )}
@@ -1254,7 +1257,7 @@ export function PortalClient({
       {/* MOBILE BOTTOM APP BAR */}
       <nav
         aria-label="Mobile student navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-[#11221E]/10 bg-white/95 py-1.5 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-primary/10 bg-white/95 py-1.5 backdrop-blur-md lg:hidden"
       >
         {PORTAL_NAV.map((item) => {
           const Icon = item.icon;
@@ -1265,7 +1268,7 @@ export function PortalClient({
               type="button"
               onClick={() => setSection(item.id)}
               className={`flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold ${
-                active ? "text-[#0F5C4D]" : "text-[#4A5E58]"
+                active ? "text-brand-text" : "text-ink-muted"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -1275,7 +1278,7 @@ export function PortalClient({
         })}
         <Link
           href="/#materials"
-          className="flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-[#4A5E58]"
+          className="flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold text-ink-muted"
         >
           <ArrowUpRight className="h-4 w-4" />
           <span>Store</span>
@@ -1285,20 +1288,20 @@ export function PortalClient({
       {/* Practice Frame Submission Modal */}
       {activeSubmission && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#11221E]/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveSubmission(null);
           }}
         >
-          <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#11221E]/10 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#11221E]/10 bg-[#F3F8F6] px-6 py-4">
+          <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-ink-primary/10 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-ink-primary/10 bg-brand-wash-soft px-6 py-4">
               <div>
-                <p className="text-xs font-semibold text-[#0F5C4D] uppercase">
+                <p className="text-xs font-semibold text-brand-text uppercase">
                   {activeSubmission.mod.title}
                 </p>
-                <h3 className="font-display text-2xl font-bold text-[#11221E] uppercase">
+                <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
                   Submit Practice Frame
                 </h3>
               </div>
@@ -1306,7 +1309,7 @@ export function PortalClient({
                 type="button"
                 onClick={() => setActiveSubmission(null)}
                 aria-label="Close submission modal"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#11221E]/15 bg-white text-[#11221E] hover:bg-[#E6F3EE]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ink-primary/15 bg-white text-ink-primary hover:bg-brand-wash"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1321,7 +1324,7 @@ export function PortalClient({
               />
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-[#11221E]">
+                <label className="mb-1 block text-xs font-semibold text-ink-primary">
                   Notes
                 </label>
                 <textarea
@@ -1329,14 +1332,14 @@ export function PortalClient({
                   value={studentNotes}
                   onChange={(e) => setStudentNotes(e.target.value)}
                   placeholder="Questions for Dyana Benjamin..."
-                  className="w-full rounded-xl border border-[#11221E]/15 bg-white p-3 text-xs text-[#11221E] outline-none focus:border-[#0F5C4D]"
+                  className="w-full rounded-xl border border-ink-primary/15 bg-white p-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#0F5C4D] text-xs font-semibold text-white hover:bg-[#0E3B31] disabled:opacity-60"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover disabled:opacity-60"
               >
                 {saving ? "Submitting..." : "Submit for Review"}
               </button>
@@ -1349,24 +1352,26 @@ export function PortalClient({
 }
 
 function PortalGatewayBackdrop({
+  theme,
   step,
   children,
 }: {
+  theme: StudioThemeKey;
   step: 1 | 2;
   children: React.ReactNode;
 }) {
   return (
-    <main className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-[#0B2A23] px-4 py-10 sm:px-6 lg:py-16">
-      {/* Studio Photography Background Texture + Deep Forest Gradient */}
+    <main className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-brand-darkest px-4 py-10 sm:px-6 lg:py-16">
+      {/* Studio Photography Background Texture + Deep Gradient */}
       <img
-        src="/images/hero-bridal-aari.jpg"
+        src={resolveThemedImage("/images/hero-bridal-aari.jpg", theme)}
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0B2A23]/95 via-[#0E3B31]/90 to-[#081F1A]/95"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-darkest/95 via-brand-deep/90 to-brand-darkest/95"
       />
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.08fr_1fr] lg:gap-12">
@@ -1376,35 +1381,35 @@ function PortalGatewayBackdrop({
             <h1 className="font-display text-3xl leading-[1.15] font-bold text-white sm:text-4xl lg:text-[44px]">
               Precision Aari Craft &amp; Student Workspace
             </h1>
-            <p className="mt-3 max-w-xl text-xs leading-relaxed text-[#CFE7DF]/90 sm:text-sm text-pretty">
+            <p className="mt-3 max-w-xl text-xs leading-relaxed text-brand-on-dark/90 sm:text-sm text-pretty">
               Track daily batch attendance, upload practice stitch frames for instructor critique,
               check fee balances, and monitor material kit deliveries in one studio portal.
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#0E3B31]">
+            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-brand-deep">
               <img
-                src="/images/portfolio-zardosi.jpg"
+                src={resolveThemedImage("/images/portfolio-peacock.jpg", theme)}
                 alt="Bridal Zardosi Aari work showcase"
                 className="h-36 w-full object-cover opacity-90 sm:h-44"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#081F1A]/95 via-[#081F1A]/60 to-transparent p-3">
-                <p className="text-[10px] font-semibold tracking-wider text-[#CFE7DF] uppercase">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-darkest/95 via-brand-darkest/60 to-transparent p-3">
+                <p className="text-[10px] font-semibold tracking-wider text-brand-on-dark uppercase">
                   Curated Syllabus
                 </p>
                 <p className="text-xs font-bold text-white">Bridal Maggam &amp; Zardosi</p>
               </div>
             </div>
 
-            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-[#0E3B31]">
+            <div className="group relative overflow-hidden rounded-2xl border border-white/15 bg-brand-deep">
               <img
-                src="/images/portfolio-silk.jpg"
-                alt="Silk Thread Aari work showcase"
+                src={resolveThemedImage("/images/portfolio-cutwork.jpg", theme)}
+                alt="Silk Thread & Cutwork Aari work showcase"
                 className="h-36 w-full object-cover opacity-90 sm:h-44"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#081F1A]/95 via-[#081F1A]/60 to-transparent p-3">
-                <p className="text-[10px] font-semibold tracking-wider text-[#CFE7DF] uppercase">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-brand-darkest/95 via-brand-darkest/60 to-transparent p-3">
+                <p className="text-[10px] font-semibold tracking-wider text-brand-on-dark uppercase">
                   Mentored Practice
                 </p>
                 <p className="text-xs font-bold text-white">1-on-1 Stitch Review</p>
@@ -1414,13 +1419,13 @@ function PortalGatewayBackdrop({
 
           <div className="grid gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-sm sm:grid-cols-3">
             <div className="text-xs">
-              <p className="text-[10px] font-bold tracking-wider text-[#CFE7DF] uppercase">
+              <p className="text-[10px] font-bold tracking-wider text-brand-on-dark uppercase">
                 Step 01 · Identity
               </p>
               <p className="mt-0.5 font-semibold text-white">Google Sign-In</p>
             </div>
             <div className="text-xs">
-              <p className="text-[10px] font-bold tracking-wider text-[#CFE7DF] uppercase">
+              <p className="text-[10px] font-bold tracking-wider text-brand-on-dark uppercase">
                 Step 02 · Studio Check
               </p>
               <p className="mt-0.5 font-semibold text-white">
@@ -1428,7 +1433,7 @@ function PortalGatewayBackdrop({
               </p>
             </div>
             <div className="text-xs">
-              <p className="text-[10px] font-bold tracking-wider text-[#CFE7DF] uppercase">
+              <p className="text-[10px] font-bold tracking-wider text-brand-on-dark uppercase">
                 Step 03 · Workspace
               </p>
               <p className="mt-0.5 font-semibold text-white">Attendance &amp; Modules</p>
@@ -1437,7 +1442,7 @@ function PortalGatewayBackdrop({
         </section>
 
         {/* RIGHT ELEVATED ACTION SURFACE */}
-        <section className="rounded-3xl border border-white/20 bg-white p-6 text-[#11221E] shadow-2xl sm:p-8">
+        <section className="rounded-3xl border border-white/20 bg-white p-6 text-ink-primary shadow-2xl sm:p-8">
           {children}
         </section>
       </div>
@@ -1469,15 +1474,15 @@ function StudentStageColumn({
   }) => void;
 }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[#11221E]/10 bg-white p-4">
+    <div className="min-w-0 rounded-2xl border border-ink-primary/10 bg-white p-4">
       <div className="flex items-center justify-between pb-3">
-        <h3 className="text-sm font-bold text-[#11221E]">{title}</h3>
-        <span className="tabular-nums rounded-full bg-[#F4F7F6] px-2.5 py-0.5 text-xs font-bold text-[#0F5C4D]">
+        <h3 className="text-sm font-bold text-ink-primary">{title}</h3>
+        <span className="tabular-nums rounded-full bg-brand-canvas px-2.5 py-0.5 text-xs font-bold text-brand-text">
           {count}
         </span>
       </div>
       {items.length === 0 ? (
-        <p className="py-6 text-center text-xs text-[#4A5E58]">{emptyText}</p>
+        <p className="py-6 text-center text-xs text-ink-muted">{emptyText}</p>
       ) : (
         <div className="space-y-2.5">
           {items.map((slot) => (
@@ -1485,20 +1490,20 @@ function StudentStageColumn({
               key={`${slot.enrollment.id}-${slot.mod.id}`}
               type="button"
               onClick={() => onAction(slot)}
-              className="flex w-full items-center justify-between gap-2.5 rounded-xl bg-[#F4F7F6] p-2.5 text-left hover:bg-[#E3F3EE]"
+              className="flex w-full items-center justify-between gap-2.5 rounded-xl bg-brand-canvas p-2.5 text-left hover:bg-brand-wash"
             >
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="tabular-nums inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0F5C4D] text-[10px] font-bold text-white">
+                <span className="tabular-nums inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-[10px] font-bold text-brand-on-primary">
                   M{slot.mod.moduleOrder}
                 </span>
-                <p className="truncate text-xs font-semibold text-[#11221E]">
+                <p className="truncate text-xs font-semibold text-ink-primary">
                   {slot.mod.title}
                 </p>
               </div>
               {done ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F5C4D]" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-text" />
               ) : (
-                <Clock className="h-3.5 w-3.5 shrink-0 text-[#4A5E58]" />
+                <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
               )}
             </button>
           ))}
