@@ -153,7 +153,7 @@ export async function POST(request: Request) {
 
     await sendStudioNotificationEmail({
       to: createdOrder.email,
-      subject: `[${createdOrder.orderCode}] Material Order Received — Sarah Ann Aari`,
+      subject: `[${createdOrder.orderCode}] Material Order Received — Demo Aari`,
       heading: "Aari Material Order Confirmation",
       lines: [
         { label: "Order ID", value: createdOrder.orderCode },

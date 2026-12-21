@@ -85,7 +85,7 @@ export const FESTIVAL_META: Record<
     toggleLabel: "Floral Hoops",
     dateLabel: "Mar 8 + Custom",
     recommendedTheme: "red",
-    ribbonText: "Celebrating Women Artisans · Sarah Ann Studio",
+    ribbonText: "Celebrating Women Artisans · Demo Aari Studio",
   },
   tamil_new_year: {
     key: "tamil_new_year",

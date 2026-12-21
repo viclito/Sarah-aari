@@ -922,7 +922,7 @@ export function AdminClient({
           <div className="rounded-2xl border border-ink-primary/10 bg-brand-wash-soft p-8">
             <div className="text-center">
               <p className="text-xs font-semibold text-brand-text uppercase">
-                Sarah Ann Aari Studio
+                Demo Aari Studio
               </p>
               <h1 className="font-display mt-2 text-4xl font-bold text-ink-primary uppercase">
                 Admin Sign In
@@ -1115,7 +1115,7 @@ export function AdminClient({
       ? "Upload and edit bridal Aari gallery pieces"
       : section === "team"
       ? "Manage admin approvals and studio role permissions"
-      : `Sarah Ann Aari Studio · ${user.email}`;
+      : `Demo Aari Studio · ${user.email}`;
   const slotMatchesForModal = slotModal
     ? scheduleEnrollments.filter((e) =>
         enrollmentMatchesCell(
@@ -1896,7 +1896,7 @@ export function AdminClient({
                         <a
                           href={buildWhatsAppUrl(
                             enr.whatsappPhone.replace(/\D/g, ""),
-                            `Hello ${enr.studentName}, confirming your ${enr.courseTitle} request (${enr.referenceCode}) at Sarah Ann Aari Studio.`
+                            `Hello ${enr.studentName}, confirming your ${enr.courseTitle} request (${enr.referenceCode}) at Demo Aari Studio.`
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -2122,7 +2122,7 @@ export function AdminClient({
                                 <a
                                   href={buildWhatsAppUrl(
                                     enr.whatsappPhone.replace(/\D/g, ""),
-                                    `Hello ${enr.studentName}, regarding your Sarah Ann Aari registration ${enr.referenceCode}.`
+                                    `Hello ${enr.studentName}, regarding your Demo Aari registration ${enr.referenceCode}.`
                                   )}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -2207,7 +2207,7 @@ export function AdminClient({
                             <a
                               href={buildWhatsAppUrl(
                                 enr.whatsappPhone.replace(/\D/g, ""),
-                                `Hello ${enr.studentName}, regarding your Sarah Ann Aari registration ${enr.referenceCode}.`
+                                `Hello ${enr.studentName}, regarding your Demo Aari registration ${enr.referenceCode}.`
                               )}
                               target="_blank"
                               rel="noopener noreferrer"

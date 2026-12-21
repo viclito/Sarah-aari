@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Copy, MessageCircle, Package, Search, Truck } from "lucide-react";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildWhatsAppUrl, STUDIO_WHATSAPP } from "@/lib/whatsapp";
 
 interface TrackedOrder {
   orderCode: string;
@@ -103,7 +103,7 @@ export function OrderTrackingClient({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold tracking-wider text-brand-text uppercase">
-              Sarah Ann Aari Store · Courier Lookup
+              Demo Aari Store · Courier Lookup
             </p>
             <h1 className="font-display mt-1 text-2xl font-bold text-ink-primary sm:text-3xl">
               Track Your Material Order
@@ -265,7 +265,7 @@ export function OrderTrackingClient({
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <a
               href={buildWhatsAppUrl(
-                "919094047777",
+                STUDIO_WHATSAPP.materials,
                 `Hello, checking dispatch status for my order ${result.order.orderCode}.`
               )}
               target="_blank"

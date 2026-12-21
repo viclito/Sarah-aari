@@ -11,24 +11,22 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Sarah Ann Aari Designer — Bridal Aari Classes, Chennai Studio & Kit Store",
-    template: "%s | Sarah Ann Aari Designer",
+    default: "Demo Aari Studio — Bridal Aari Classes, Studio & Kit Store",
+    template: "%s | Demo Aari Studio",
   },
   description:
-    "Official digital studio of Sarah Ann Aari Designer & Tailoring Institute (Kodungaiyur, Chennai). Learn bridal maggam & zardosi embroidery online or in-studio with Dyana Benjamin, shop courier-ready Aari kits across India, and track batch progress.",
+    "Demo digital studio for Bridal maggam & zardosi portfolio, online & in-studio Aari embroidery classes, courier-ready Aari kits, and student batch progress.",
   keywords: [
-    "Sarah Ann Aari Designer",
-    "Aari embroidery classes Chennai",
-    "Aari classes Kodungaiyur",
-    "online Aari embroidery course India",
+    "Demo Aari Studio",
+    "Aari embroidery classes",
+    "online Aari embroidery course",
     "bridal maggam work training",
     "zardosi and cutwork blouse design",
-    "Aari embroidery starter kit India",
-    "Dyana Benjamin Aari institute",
+    "Aari embroidery starter kit",
   ],
-  authors: [{ name: "Dyana Benjamin" }],
-  creator: "Sarah Ann Aari Designer",
-  publisher: "Sarah Ann Aari Designer & Tailoring Institute",
+  authors: [{ name: "Demo Instructor" }],
+  creator: "Demo Aari Studio",
+  publisher: "Demo Aari Studio",
   alternates: {
     canonical: "/",
   },
@@ -36,24 +34,24 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: siteUrl,
-    siteName: "Sarah Ann Aari Designer",
-    title: "Sarah Ann Aari Designer — Bridal Aari Studio, Academy & Material Store",
+    siteName: "Demo Aari Studio",
+    title: "Demo Aari Studio — Bridal Aari Academy & Material Store",
     description:
-      "Master 40+ traditional and bridal Aari stitches in Chennai or live online. Shop courier-ready Aari frames, needles, silk threads & zardosi kits Pan-India.",
+      "Master 40+ traditional and bridal Aari stitches in-studio or live online. Shop courier-ready Aari frames, needles, silk threads & zardosi kits.",
     images: [
       {
         url: "/images/hero-bridal-aari.jpg",
         width: 1200,
         height: 900,
-        alt: "Sarah Ann Aari Designer bridal maggam embroidery frame",
+        alt: "Demo Aari Studio bridal maggam embroidery frame",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sarah Ann Aari Designer — Bridal Aari Classes & Material Store",
+    title: "Demo Aari Studio — Bridal Aari Classes & Material Store",
     description:
-      "Structured Aari embroidery classes in Kodungaiyur, Chennai & online live, plus Pan-India courier kits.",
+      "Structured Aari embroidery classes in-studio & online live, plus Pan-India courier kits.",
     images: ["/images/hero-bridal-aari.jpg"],
   },
   robots: {

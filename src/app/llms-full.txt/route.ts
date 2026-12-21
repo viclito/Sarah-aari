@@ -17,15 +17,15 @@ export async function GET() {
   }));
 
   const lines: string[] = [
-    "# Sarah Ann Aari Designer — Complete Studio Reference",
+    "# Demo Aari Studio — Complete Studio Reference",
     "",
     `Canonical URL: ${baseUrl}`,
-    "Location: Kodungaiyur, Chennai, Tamil Nadu, India",
-    "Founder & Lead Instructor: Dyana Benjamin",
+    "Location: Demo City, India",
+    "Founder & Lead Instructor: Demo Instructor",
     `Admissions & Free Trial Desk (WhatsApp): ${STUDIO_WHATSAPP.classesDisplay}`,
     `Material Kits & Courier Desk (WhatsApp): ${STUDIO_WHATSAPP.materialsDisplay}`,
-    "Instagram: https://www.instagram.com/sarah_ann_aari_designer/",
-    "YouTube: https://www.youtube.com/@sarah_ann_aari_designer",
+    "Instagram: https://www.instagram.com/demo_aari_studio/",
+    "YouTube: https://www.youtube.com/@demo_aari_studio",
     "",
     "---",
     "",

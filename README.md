@@ -1,6 +1,6 @@
-# Sarah Ann Aari Designer — Studio Website, Learning Portal & Material Store
+# Demo Aari Studio — Studio Website, Learning Portal & Material Store
 
-Official web platform for **Sarah Ann Aari Designer and Tailoring Institute** (Kodungaiyur, Chennai — led by Dyana Benjamin), unifying bridal Aari portfolio showcases, structured class & free-trial registrations, courier-ready material ordering, student stitch-mastery tracking, and instructor management.
+Official demo platform for **Demo Aari Studio** (Demo City, India — led by Demo Instructor), unifying bridal Aari portfolio showcases, structured class & free-trial registrations, courier-ready material ordering, student stitch-mastery tracking, and instructor management.
 
 ---
 
@@ -25,7 +25,7 @@ All engineering, design, security, and product specifications live in `docs/`:
 - **Database**: Neon PostgreSQL (`@neondatabase/serverless`) + Drizzle ORM
 - **Authentication**: Google OAuth 2.0 with HMAC-SHA256 signed HTTP-only session cookies & `SUPER_ADMIN_EMAIL` role elevation
 - **Media Pipeline**: Cloudinary signed direct browser uploads (`f_auto,q_auto`) with resilient static/SVG fallbacks
-- **Email & Handoff**: Nodemailer (`SMTP_*`) confirmations + one-click pre-filled WhatsApp dispatch (`+91 73051 05037` / `+91 90940 47777`)
+- **Email & Handoff**: Nodemailer (`SMTP_*`) confirmations + one-click pre-filled WhatsApp dispatch (`+91 00000 00000` / `+91 12345 67890`)
 
 ---
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, MessageCircle, Minus, Plus, Trash2, Truck, X } from "lucide-react";
 import type { Material } from "@/db/schema";
+import { STUDIO_WHATSAPP } from "@/lib/whatsapp";
 
 export interface CartItem {
   material: Material;
@@ -170,7 +171,7 @@ export function CartDrawer({
                 Total: ₹{orderReceipt.totalInr.toLocaleString("en-IN")}
               </p>
               <p className="mt-2 text-xs text-ink-muted">
-                Confirm UPI &amp; dispatch on WhatsApp (+91 90940 47777).
+                Confirm UPI &amp; dispatch on WhatsApp ({STUDIO_WHATSAPP.materialsDisplay}).
               </p>
             </div>
             <div className="flex flex-col gap-2.5">

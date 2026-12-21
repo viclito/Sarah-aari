@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const superEmail = (process.env.SUPER_ADMIN_EMAIL || "annalprincy22@gmail.com")
+  const superEmail = (process.env.SUPER_ADMIN_EMAIL || "demo@example.com")
     .trim()
     .toLowerCase();
   const db = getDb();
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       .values({
         googleSub: null,
         email: superEmail,
-        fullName: "Sarah Ann Studio Admin",
+        fullName: "Demo Studio Admin",
         role: "super_admin",
         adminStatus: "approved",
         adminRoleName: "Super Admin",

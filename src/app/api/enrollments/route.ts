@@ -112,7 +112,7 @@ export async function POST(request: Request) {
 
     await sendStudioNotificationEmail({
       to: created.email,
-      subject: `[${created.referenceCode}] ${courseTitle} Request — Sarah Ann Aari`,
+      subject: `[${created.referenceCode}] ${courseTitle} Request — Demo Aari`,
       heading: data.isFreeTrial ? "Free Trial Booking Received" : "Class Enrollment Received",
       lines: [
         { label: "Reference Code", value: created.referenceCode },

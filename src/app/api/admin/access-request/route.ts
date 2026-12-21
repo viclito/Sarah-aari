@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     .returning();
 
   await sendStudioNotificationEmail({
-    subject: `Admin Access Request from ${user.fullName} — Sarah Ann Aari`,
+    subject: `Admin Access Request from ${user.fullName} — Demo Aari`,
     heading: "New Studio Admin Access Request",
     lines: [
       { label: "Applicant", value: user.fullName },

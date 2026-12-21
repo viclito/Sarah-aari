@@ -219,7 +219,7 @@ export function StorefrontClient({
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold tracking-widest text-brand-text uppercase">
-              Kodungaiyur, Chennai · Online &amp; Studio
+              Demo City, India · Online &amp; Studio
             </p>
             <h1 className="font-display mt-4 text-4xl leading-[1.15] font-bold text-ink-primary sm:text-5xl lg:text-[58px]">
               Precision in Every Stitch
@@ -227,7 +227,7 @@ export function StorefrontClient({
               Craft in Every Detail
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
-              Bridal maggam, zardosi, and structured Aari training led by Dyana Benjamin.
+              Bridal maggam, zardosi, and structured Aari training led by Demo Instructor.
             </p>
             <div className="mt-6 flex justify-center">
               <button
@@ -247,7 +247,7 @@ export function StorefrontClient({
             {/* Left stacked cards */}
             <div className="min-w-0 space-y-4 lg:col-span-4">
               <a
-                href="https://www.youtube.com/@sarah_ann_aari_designer"
+                href="https://www.youtube.com/@demo_aari_studio"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="card-lift flex items-center gap-3.5 rounded-2xl border border-ink-primary/10 bg-white/90 p-4 backdrop-blur-sm"
@@ -257,7 +257,7 @@ export function StorefrontClient({
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-ink-primary">Free Video Tutorials</p>
-                  <p className="truncate text-xs text-ink-muted">@sarah_ann_aari_designer</p>
+                  <p className="truncate text-xs text-ink-muted">@demo_aari_studio</p>
                 </div>
               </a>
 
@@ -278,7 +278,7 @@ export function StorefrontClient({
             <div className="min-w-0 overflow-hidden rounded-2xl border border-ink-primary/10 bg-white lg:col-span-4">
               <img
                 src={resolveThemedImage("/images/hero-bridal-aari.jpg", theme)}
-                alt="Sarah Ann Aari embroidery frame"
+                alt="Demo Aari embroidery frame"
                 className="aspect-[4/3] w-full object-cover"
               />
             </div>
@@ -382,7 +382,7 @@ export function StorefrontClient({
                   Track Your Progress Online
                 </h3>
                 <p className="mt-2.5 text-xs leading-relaxed text-brand-on-dark text-pretty">
-                  Submit practice frame photos from home or studio benches for direct stitch-by-stitch feedback from Dyana Benjamin.
+                  Submit practice frame photos from home or studio benches for direct stitch-by-stitch feedback from Demo Instructor.
                 </p>
               </div>
               <Link
@@ -424,7 +424,7 @@ export function StorefrontClient({
                 Book Free Trial
               </button>
               <p className="mt-4 text-xs font-semibold text-ink-muted">
-                Online Live or Kodungaiyur Studio
+                Online Live or Demo Studio
               </p>
             </div>
 
@@ -617,7 +617,7 @@ export function StorefrontClient({
             <div className="overflow-hidden rounded-2xl border border-ink-primary/10 bg-brand-wash lg:col-span-5">
               <img
                 src={resolveThemedImage("/images/kit-starter.jpg", theme)}
-                alt="Sarah Ann Aari Starter Kit"
+                alt="Demo Aari Starter Kit"
                 className="h-full min-h-[280px] w-full object-cover"
               />
             </div>
@@ -772,7 +772,7 @@ export function StorefrontClient({
               Trusted by Learners Worldwide
             </h2>
             <p className="max-w-sm text-xs leading-relaxed text-ink-muted text-pretty">
-              From Kodungaiyur studio benches to live online learners across India.
+              From studio benches to live online learners across India.
             </p>
           </div>
 
@@ -787,7 +787,7 @@ export function StorefrontClient({
             </div>
 
             <a
-              href="https://www.youtube.com/@sarah_ann_aari_designer"
+              href="https://www.youtube.com/@demo_aari_studio"
               target="_blank"
               rel="noopener noreferrer"
               className="card-lift flex flex-col justify-between rounded-2xl bg-brand-deep p-6 text-white"
@@ -802,7 +802,7 @@ export function StorefrontClient({
               </div>
               <span className="mt-4 inline-flex items-center gap-2 text-xs font-semibold">
                 <Play className="h-3.5 w-3.5 fill-current" />
-                Watch @sarah_ann_aari_designer
+                Watch @demo_aari_studio
               </span>
             </a>
 
@@ -829,8 +829,8 @@ export function StorefrontClient({
                   Frequently Asked Questions
                 </h2>
                 <p className="mt-3 text-xs leading-relaxed text-ink-muted sm:text-sm text-pretty">
-                  Clear answers on Chennai studio timings, live online classes, Pan-India courier
-                  starter kits, and student portal tracking.
+                  Clear answers on studio timings, live online classes, Pan-India courier starter
+                  kits, and student portal tracking.
                 </p>
               </div>
 
@@ -842,8 +842,8 @@ export function StorefrontClient({
                   Try a Free 1-on-1 Demo First
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-brand-on-dark/90 text-pretty">
-                  Experience needle grip, frame tensioning, and basic chain stitch live with Dyana
-                  Benjamin before choosing a batch.
+                  Experience needle grip, frame tensioning, and basic chain stitch live with Demo
+                  Instructor before choosing a batch.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2.5">
                   <button
@@ -858,7 +858,7 @@ export function StorefrontClient({
                   <a
                     href={buildWhatsAppUrl(
                       STUDIO_WHATSAPP.classes,
-                      "Hello Sarah Ann Aari Studio! I have a question about upcoming Aari batches and kits."
+                      "Hello Demo Aari Studio! I have a question about upcoming Aari batches and kits."
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -942,7 +942,7 @@ export function StorefrontClient({
             <p className="font-display mt-2 text-xl font-bold text-brand-text uppercase">
               CRAFT BEYOND THREADS
             </p>
-            <p className="mt-3 text-xs text-ink-muted">Kodungaiyur, Chennai, Tamil Nadu</p>
+            <p className="mt-3 text-xs text-ink-muted">Demo City, India</p>
           </div>
 
           <div className="space-y-2 text-xs text-ink-muted">
@@ -990,7 +990,7 @@ export function StorefrontClient({
               Instructor Admin
             </Link>
             <a
-              href="https://www.instagram.com/sarah_ann_aari_designer/"
+              href="https://www.instagram.com/demo_aari_studio/"
               target="_blank"
               rel="noopener noreferrer"
               className="block hover:text-ink-primary"

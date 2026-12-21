@@ -64,13 +64,13 @@ export function BrandLogo({
         className={`font-display ${textSize} font-bold tracking-[-0.02em] [word-spacing:0.02em] whitespace-nowrap text-ink-primary uppercase`}
       >
         {short ? (
-          "SARAH ANN"
+          "DEMO"
         ) : compactOnMobile ? (
           <>
-            SARAH ANN<span className="hidden sm:inline"> AARI</span>
+            DEMO<span className="hidden sm:inline"> AARI</span>
           </>
         ) : (
-          "SARAH ANN AARI"
+          "DEMO AARI"
         )}
       </span>
     </span>

@@ -354,7 +354,7 @@ export function PortalClient({
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-ink-muted text-pretty">
                 Access your assigned batch schedule, daily attendance register, fee statement, and
-                stitch feedback using the Google email ID registered with Sarah Ann Aari Studio.
+                stitch feedback using the Google email ID registered with Demo Aari Studio.
               </p>
             </div>
 
@@ -499,7 +499,7 @@ export function PortalClient({
                 <a
                   href={buildWhatsAppUrl(
                     STUDIO_WHATSAPP.classes,
-                    `Hello Sarah Ann Aari Studio, I submitted batch request ${latestReq.referenceCode} from ${initialUser.email} and am awaiting batch approval.`
+                    `Hello Demo Aari Studio, I submitted batch request ${latestReq.referenceCode} from ${initialUser.email} and am awaiting batch approval.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -1994,7 +1994,7 @@ export function PortalClient({
                   rows={3}
                   value={studentNotes}
                   onChange={(e) => setStudentNotes(e.target.value)}
-                  placeholder="Questions for Dyana Benjamin..."
+                  placeholder="Questions for Demo Instructor..."
                   className="w-full rounded-xl border border-ink-primary/15 bg-white p-3 text-xs text-ink-primary outline-none focus:border-brand-primary"
                 />
               </div>

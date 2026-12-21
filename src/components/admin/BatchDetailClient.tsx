@@ -940,7 +940,7 @@ export function BatchDetailClient({
                                 <a
                                   href={buildWhatsAppUrl(
                                     stu.whatsappPhone.replace(/\D/g, ""),
-                                    `Hello ${stu.studentName}, greeting from Sarah Ann Aari Studio regarding ${batch.name}.`
+                                    `Hello ${stu.studentName}, greeting from Demo Aari Studio regarding ${batch.name}.`
                                   )}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -1023,7 +1023,7 @@ export function BatchDetailClient({
                         <a
                           href={buildWhatsAppUrl(
                             stu.whatsappPhone.replace(/\D/g, ""),
-                            `Hello ${stu.studentName}, greeting from Sarah Ann Aari Studio regarding ${batch.name}.`
+                            `Hello ${stu.studentName}, greeting from Demo Aari Studio regarding ${batch.name}.`
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1303,7 +1303,7 @@ export function BatchFormModal({
       : "Hybrid"
   );
   const [instructorName, setInstructorName] = useState(
-    batch?.instructorName ?? "Dyana Benjamin"
+    batch?.instructorName ?? "Demo Instructor"
   );
   const [startDate, setStartDate] = useState(
     batch?.startDate ?? new Date().toISOString().slice(0, 10)

@@ -219,7 +219,7 @@ export const adminBatchSchema = z.object({
   courseId: z.number().int().positive().nullable().optional(),
   slotId: z.number().int().positive().nullable().optional(),
   learningMode: z.enum(["Online Live", "Chennai Studio", "Hybrid"]).default("Hybrid"),
-  instructorName: z.string().trim().min(2).max(120).default("Dyana Benjamin"),
+  instructorName: z.string().trim().min(2).max(120).default("Demo Instructor"),
   scheduledDays: z
     .array(z.enum(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]))
     .min(1, "Select at least one class day")

@@ -11,7 +11,7 @@ export async function renderAdminPage(
     getSessionUser(),
     getStudioVisualSettings(),
   ]);
-  const superAdminHint = process.env.SUPER_ADMIN_EMAIL || "studio super admin";
+  const superAdminHint = process.env.SUPER_ADMIN_EMAIL || "demo@example.com";
 
   return (
     <AdminClient

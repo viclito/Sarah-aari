@@ -26,7 +26,7 @@ export async function seedDatabase() {
       highlights: [
         "24 foundational Aari & silk-thread stitches",
         "18-inch frame tensioning & needle posture mastery",
-        "Weekly live feedback from Dyana Benjamin",
+        "Weekly live feedback from Demo Instructor",
         "Certificate on completion of sample frame",
       ],
       modules: [
@@ -36,7 +36,7 @@ export async function seedDatabase() {
           stitchCount: 6,
           description:
             "Cloth mounting, needle grip ergonomics, straight chain, zig-zag, and double chain control.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 2,
@@ -44,7 +44,7 @@ export async function seedDatabase() {
           stitchCount: 8,
           description:
             "Elevated padded load stitches, peacock feather shading, and crisp leaf edges.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 3,
@@ -52,7 +52,7 @@ export async function seedDatabase() {
           stitchCount: 6,
           description:
             "Single-bead locking, scalloped pearl borders, and zero-snag back knots.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 4,
@@ -60,7 +60,7 @@ export async function seedDatabase() {
           stitchCount: 4,
           description:
             "Tracing paper transfer, ring-knot mirror encasing, and final sample frame review.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
       ],
     },
@@ -86,7 +86,7 @@ export async function seedDatabase() {
           stitchCount: 6,
           description:
             "Spring wire cutting, padded floral relief, and bullion rose clusters.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 2,
@@ -94,7 +94,7 @@ export async function seedDatabase() {
           stitchCount: 5,
           description:
             "Precision organza & net cutwork sealing with French knot and stone borders.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 3,
@@ -102,7 +102,7 @@ export async function seedDatabase() {
           stitchCount: 4,
           description:
             "Symmetrical temple, doli, and paisley composition scaled to client measurements.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 4,
@@ -110,7 +110,7 @@ export async function seedDatabase() {
           stitchCount: 3,
           description:
             "Stitch-hour estimation, zari procurement, and full bridal blouse grading.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
       ],
     },
@@ -136,7 +136,7 @@ export async function seedDatabase() {
           stitchCount: 4,
           description:
             "Marking seam allowances before embroidery so tailors never cut into beads.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 2,
@@ -144,7 +144,7 @@ export async function seedDatabase() {
           stitchCount: 4,
           description:
             "Body measurements, dart manipulation, and shoulder-drop balance.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
         {
           moduleOrder: 3,
@@ -152,7 +152,7 @@ export async function seedDatabase() {
           stitchCount: 4,
           description:
             "Lining attachment over heavy work, invisible piping, and pressing care.",
-          youtubeTutorialUrl: "https://www.youtube.com/@sarah_ann_aari_designer",
+          youtubeTutorialUrl: "https://www.youtube.com/@demo_aari_studio",
         },
       ],
     },
@@ -419,7 +419,7 @@ export async function seedDatabase() {
         courseId: basicCourseId,
         slotId: morningSlotId,
         learningMode: "Chennai Studio",
-        instructorName: "Dyana Benjamin",
+        instructorName: "Demo Instructor",
         scheduledDays: ["Mon", "Tue", "Wed", "Thu", "Fri"],
         startDate: new Date().toISOString().slice(0, 10),
         maxCapacity: 15,
@@ -431,7 +431,7 @@ export async function seedDatabase() {
         courseId: bridalCourseId,
         slotId: weekendSlotId,
         learningMode: "Hybrid",
-        instructorName: "Dyana Benjamin",
+        instructorName: "Demo Instructor",
         scheduledDays: ["Sat", "Sun"],
         startDate: new Date().toISOString().slice(0, 10),
         maxCapacity: 12,
@@ -449,7 +449,7 @@ const isDirectExecution =
 if (isDirectExecution) {
   seedDatabase()
     .then(() => {
-      console.log("Seeded Sarah Ann Aari database successfully.");
+      console.log("Seeded Demo Aari database successfully.");
       process.exit(0);
     })
     .catch((err) => {

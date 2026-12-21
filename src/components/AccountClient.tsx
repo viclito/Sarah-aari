@@ -13,7 +13,7 @@ import {
   Truck,
 } from "lucide-react";
 import type { Order, OrderItem } from "@/db/schema";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildWhatsAppUrl, STUDIO_WHATSAPP } from "@/lib/whatsapp";
 
 interface CustomerOrder extends Order {
   items: OrderItem[];
@@ -157,7 +157,7 @@ export function AccountClient({
         <div className="overflow-hidden rounded-none border-y border-ink-primary/10 bg-white sm:rounded-2xl sm:border sm:shadow-sm">
           <div className="border-b border-ink-primary/10 bg-brand-wash-soft px-5 py-5">
             <p className="text-[11px] font-bold tracking-wider text-brand-text uppercase">
-              Sarah Ann Aari Store · Buyer Account
+              Demo Aari Store · Buyer Account
             </p>
             <h1 className="font-display mt-1 text-2xl font-bold text-ink-primary">
               Shopper Sign In &amp; Orders
@@ -500,8 +500,8 @@ export function AccountClient({
 
                 <a
                   href={buildWhatsAppUrl(
-                    "919094047777",
-                    `Hello, checking my Sarah Ann Aari order ${ord.orderCode}.`
+                    STUDIO_WHATSAPP.materials,
+                    `Hello, checking my Demo Aari order ${ord.orderCode}.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, MessageCircle, X } from "lucide-react";
 
 import type { StudioSlot } from "@/db/schema";
+import { STUDIO_WHATSAPP } from "@/lib/whatsapp";
 
 export interface CourseSummary {
   id: number;
@@ -153,7 +154,7 @@ export function EnrollmentModal({
         <div className="flex items-center justify-between border-b border-ink-primary/10 bg-brand-wash-soft px-6 py-4">
           <div>
             <p className="text-xs font-semibold text-brand-text uppercase">
-              Kodungaiyur Studio · Online Live
+              Demo Studio · Online Live
             </p>
             <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
               {isFreeTrial ? "Book Free Aari Trial" : "Enroll in Aari Batch"}
@@ -182,7 +183,7 @@ export function EnrollmentModal({
                 Reference #{confirmation.referenceCode}
               </h4>
               <p className="mt-2 text-xs text-ink-muted">
-                Send your reference ID to WhatsApp (+91 73051 05037) to confirm your slot.
+                Send your reference ID to WhatsApp ({STUDIO_WHATSAPP.classesDisplay}) to confirm your slot.
               </p>
             </div>
             <div className="flex flex-col justify-center gap-3 sm:flex-row">

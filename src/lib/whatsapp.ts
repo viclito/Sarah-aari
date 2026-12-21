@@ -1,8 +1,8 @@
 export const STUDIO_WHATSAPP = {
-  classes: "917305105037",
-  classesDisplay: "+91 73051 05037",
-  materials: "919094047777",
-  materialsDisplay: "+91 90940 47777",
+  classes: "0000000000",
+  classesDisplay: "+91 00000 00000",
+  materials: "1234567890",
+  materialsDisplay: "+91 12345 67890",
 };
 
 export function buildWhatsAppUrl(phoneDigits: string, message: string): string {
@@ -19,7 +19,7 @@ export function buildEnrollmentWhatsAppUrl(params: {
 }): string {
   const kind = params.isFreeTrial ? "Free Aari Trial Class" : "Course Enrollment";
   const text = [
-    `Hello Sarah Ann Aari Studio!`,
+    `Hello Demo Aari Studio!`,
     `I just submitted a ${kind} request.`,
     `Ref ID: ${params.referenceCode}`,
     `Name: ${params.studentName}`,
@@ -40,7 +40,7 @@ export function buildOrderWhatsAppUrl(params: {
   itemsSummary: string;
 }): string {
   const text = [
-    `Hello Sarah Ann Aari Materials!`,
+    `Hello Demo Aari Materials!`,
     `I placed an Aari material order.`,
     `Order ID: ${params.orderCode}`,
     `Name: ${params.customerName}`,
@@ -54,6 +54,6 @@ export function buildOrderWhatsAppUrl(params: {
 }
 
 export function buildPortfolioWhatsAppUrl(title: string): string {
-  const text = `Hello Sarah Ann Aari Studio! I loved the "${title}" bridal work in your portfolio and would like to inquire about custom blouse designing / learning this stitch.`;
+  const text = `Hello Demo Aari Studio! I loved the "${title}" bridal work in your portfolio and would like to inquire about custom blouse designing / learning this stitch.`;
   return buildWhatsAppUrl(STUDIO_WHATSAPP.classes, text);
 }

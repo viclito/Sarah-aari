@@ -13,9 +13,9 @@ export function getSiteUrl(): string {
 
 export const STUDIO_FAQS: StudioFaqItem[] = [
   {
-    question: "Where is Sarah Ann Aari Designer located and do you offer online classes?",
+    question: "Where is Demo Aari Studio located and do you offer online classes?",
     answer:
-      "Sarah Ann Aari Designer & Tailoring Institute is located in Kodungaiyur, Chennai, Tamil Nadu. Students can attend hands-on studio batches in Chennai or join live online interactive batches from anywhere in India with morning, afternoon, evening, and weekend slots.",
+      "Demo Aari Studio & Tailoring Institute is located in Demo City, India. Students can attend hands-on studio batches or join live online interactive batches from anywhere with morning, afternoon, evening, and weekend slots.",
   },
   {
     question: "How long are the Aari embroidery courses and what stitches are covered?",
@@ -25,7 +25,7 @@ export const STUDIO_FAQS: StudioFaqItem[] = [
   {
     question: "Can I book a free trial Aari class before enrolling in a full batch?",
     answer:
-      "Yes. Prospective learners can book a zero-commitment Free Demo Session directly on our website or via WhatsApp at +91 73051 05037 to experience frame ergonomics and starter stitch instruction before choosing a batch.",
+      `Yes. Prospective learners can book a zero-commitment Free Demo Session directly on our website or via WhatsApp at ${STUDIO_WHATSAPP.classesDisplay} to experience frame ergonomics and starter stitch instruction before choosing a batch.`,
   },
   {
     question: "Do you ship Aari embroidery starter kits and bridal materials across India?",
@@ -35,7 +35,7 @@ export const STUDIO_FAQS: StudioFaqItem[] = [
   {
     question: "How do admitted students access attendance, syllabus modules, and stitch feedback?",
     answer:
-      "Once studio administration adds a student's registered Google email ID to an assigned batch, the student signs in to the Student Portal to track daily attendance percentage, view fee balance, upload practice frame photos for review by Dyana Benjamin, and track material orders.",
+      "Once studio administration adds a student's registered Google email ID to an assigned batch, the student signs in to the Student Portal to track daily attendance percentage, view fee balance, upload practice frame photos for review by Demo Instructor, and track material orders.",
   },
 ];
 
@@ -56,27 +56,26 @@ export function buildStudioJsonLdGraph(params: {
       {
         "@type": ["EducationalOrganization", "LocalBusiness"],
         "@id": orgId,
-        name: "Sarah Ann Aari Designer & Tailoring Institute",
-        alternateName: "Sarah Ann Aari",
+        name: "Demo Aari Studio & Tailoring Institute",
+        alternateName: "Demo Aari",
         url: baseUrl,
         logo: `${baseUrl}/images/logo.svg`,
         image: `${baseUrl}/images/hero-bridal-aari.jpg`,
         description:
-          "Bridal Aari maggam & zardosi studio, structured Aari embroidery academy, and Pan-India courier material store led by Dyana Benjamin in Kodungaiyur, Chennai.",
+          "Bridal Aari maggam & zardosi studio, structured Aari embroidery academy, and Pan-India courier material store.",
         founder: {
           "@type": "Person",
-          name: "Dyana Benjamin",
+          name: "Demo Instructor",
           jobTitle: "Founder & Lead Aari Instructor",
         },
         address: {
           "@type": "PostalAddress",
-          addressLocality: "Kodungaiyur, Chennai",
-          addressRegion: "Tamil Nadu",
+          addressLocality: "Demo City",
+          addressRegion: "Demo State",
           addressCountry: "IN",
         },
         areaServed: [
-          { "@type": "City", name: "Chennai" },
-          { "@type": "AdministrativeArea", name: "Tamil Nadu" },
+          { "@type": "City", name: "Demo City" },
           { "@type": "Country", name: "India" },
         ],
         telephone: `+${STUDIO_WHATSAPP.classes}`,
@@ -95,8 +94,8 @@ export function buildStudioJsonLdGraph(params: {
           },
         ],
         sameAs: [
-          "https://www.instagram.com/sarah_ann_aari_designer/",
-          "https://www.youtube.com/@sarah_ann_aari_designer",
+          "https://www.instagram.com/demo_aari_studio/",
+          "https://www.youtube.com/@demo_aari_studio",
         ],
         openingHoursSpecification: params.slots
           .filter((s) => s.isActive)
@@ -115,7 +114,7 @@ export function buildStudioJsonLdGraph(params: {
         "@type": "WebSite",
         "@id": websiteId,
         url: baseUrl,
-        name: "Sarah Ann Aari Designer",
+        name: "Demo Aari Studio",
         publisher: { "@id": orgId },
         inLanguage: "en-IN",
       },
@@ -145,7 +144,7 @@ export function buildStudioJsonLdGraph(params: {
         description: m.description,
         category: m.category,
         image: m.imageUrl.startsWith("/") ? `${baseUrl}${m.imageUrl}` : m.imageUrl,
-        brand: { "@type": "Brand", name: "Sarah Ann Aari Designer" },
+        brand: { "@type": "Brand", name: "Demo Aari Studio" },
         offers: {
           "@type": "Offer",
           price: String(m.priceInr),
@@ -160,7 +159,7 @@ export function buildStudioJsonLdGraph(params: {
             {
               "@type": "ImageGallery",
               "@id": `${baseUrl}/#portfolio`,
-              name: "Sarah Ann Aari Bridal Maggam & Zardosi Portfolio",
+              name: "Demo Aari Bridal Maggam & Zardosi Portfolio",
               about: "Custom bridal Aari blouses and student stitch showcase frames",
               publisher: { "@id": orgId },
               numberOfItems: params.portfolio.length,
