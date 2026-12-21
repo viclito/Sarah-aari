@@ -9,11 +9,19 @@ import {
   orderItems,
   orders,
   studentAttendance,
+  studentKitDispatches,
   studentProgress,
   studioBatches,
   studioSlots,
 } from "@/db/schema";
 import { getSessionUser, isApprovedAdminUser } from "@/lib/auth";
+import {
+  addDaysIso,
+  getIsoWeekdayCode,
+  getStudentEffectiveJoinDate,
+  getStudioTodayIso,
+  resolveBatchScheduledDays,
+} from "@/lib/dates";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -77,6 +85,7 @@ export async function GET() {
       },
       progress: [],
       orders: [],
+      kitDispatches: [],
     });
   }
 
@@ -99,7 +108,7 @@ export async function GET() {
 
   const enrollmentIds = activeEnrollments.map((e) => e.id);
 
-  const [courseRows, moduleRows, batchRows, slotRows, progressRows, attendanceRows, auditRows] =
+  const [courseRows, moduleRows, batchRows, slotRows, progressRows, attendanceRows, auditRows, kitDispatchRows] =
     await Promise.all([
       courseIds.length > 0
         ? db.select().from(courses).where(inArray(courses.id, courseIds))
@@ -132,6 +141,13 @@ export async function GET() {
             .where(inArray(attendanceAuditLogs.enrollmentId, enrollmentIds))
             .orderBy(desc(attendanceAuditLogs.changedAt))
         : Promise.resolve([]),
+      enrollmentIds.length > 0
+        ? db
+            .select()
+            .from(studentKitDispatches)
+            .where(inArray(studentKitDispatches.enrollmentId, enrollmentIds))
+            .orderBy(desc(studentKitDispatches.createdAt))
+        : Promise.resolve([]),
     ]);
 
   const userOrders = await db
@@ -147,15 +163,117 @@ export async function GET() {
       : [];
 
   const slotMap = new Map(slotRows.map((s) => [s.id, s]));
+  const batchMap = new Map(batchRows.map((b) => [b.id, b]));
+  const todayIso = getStudioTodayIso();
 
-  const presentOrLate = attendanceRows.filter(
-    (a) => a.status === "present" || a.status === "late"
-  ).length;
-  const totalMarked = attendanceRows.length;
+  const attendanceByKey = new Map(
+    attendanceRows.map((row) => [`${row.enrollmentId}_${row.attendanceDate}`, row])
+  );
+
+  type DerivedAttendanceRow = {
+    id: string;
+    enrollmentId: number;
+    batchId: number | null;
+    batchName: string;
+    attendanceDate: string;
+    weekday: string;
+    status: "present" | "absent" | "late" | "excused" | "unmarked";
+    derivedAbsent: boolean;
+  };
+
+  const attendanceRegister: DerivedAttendanceRow[] = [];
+  const seenKeys = new Set<string>();
+
+  for (const enr of activeEnrollments) {
+    const batch = enr.batchId ? batchMap.get(enr.batchId) : undefined;
+    const slot = batch?.slotId ? slotMap.get(batch.slotId) : undefined;
+    const scheduledDays = new Set(
+      resolveBatchScheduledDays(batch?.scheduledDays, slot?.dayGroup)
+    );
+    const startDate = getStudentEffectiveJoinDate(enr, batch?.startDate);
+    const endDate =
+      batch?.endDate && batch.endDate < todayIso ? batch.endDate : todayIso;
+
+    if (startDate <= endDate) {
+      let cursor = startDate;
+      let guard = 0;
+      while (cursor <= endDate && guard < 366) {
+        const weekday = getIsoWeekdayCode(cursor);
+        if (scheduledDays.has(weekday)) {
+          const key = `${enr.id}_${cursor}`;
+          seenKeys.add(key);
+          const recorded = attendanceByKey.get(key);
+          if (recorded) {
+            attendanceRegister.push({
+              id: `rec-${recorded.id}`,
+              enrollmentId: enr.id,
+              batchId: enr.batchId,
+              batchName: batch?.name ?? enr.preferredSlot,
+              attendanceDate: cursor,
+              weekday,
+              status: recorded.status,
+              derivedAbsent: false,
+            });
+          } else if (cursor < todayIso) {
+            attendanceRegister.push({
+              id: `abs-${enr.id}-${cursor}`,
+              enrollmentId: enr.id,
+              batchId: enr.batchId,
+              batchName: batch?.name ?? enr.preferredSlot,
+              attendanceDate: cursor,
+              weekday,
+              status: "absent",
+              derivedAbsent: true,
+            });
+          } else {
+            attendanceRegister.push({
+              id: `cur-${enr.id}-${cursor}`,
+              enrollmentId: enr.id,
+              batchId: enr.batchId,
+              batchName: batch?.name ?? enr.preferredSlot,
+              attendanceDate: cursor,
+              weekday,
+              status: "unmarked",
+              derivedAbsent: false,
+            });
+          }
+        }
+        cursor = addDaysIso(cursor, 1);
+        guard += 1;
+      }
+    }
+  }
+
+  // Include any explicitly recorded attendance rows that fell outside scheduled range
+  for (const row of attendanceRows) {
+    const key = `${row.enrollmentId}_${row.attendanceDate}`;
+    if (!seenKeys.has(key)) {
+      const batch = batchMap.get(row.batchId);
+      attendanceRegister.push({
+        id: `rec-${row.id}`,
+        enrollmentId: row.enrollmentId,
+        batchId: row.batchId,
+        batchName: batch?.name ?? "Studio Batch",
+        attendanceDate: row.attendanceDate,
+        weekday: getIsoWeekdayCode(row.attendanceDate),
+        status: row.status,
+        derivedAbsent: false,
+      });
+    }
+  }
+
+  attendanceRegister.sort((a, b) => b.attendanceDate.localeCompare(a.attendanceDate));
+
+  const presentCount = attendanceRegister.filter((a) => a.status === "present").length;
+  const lateCount = attendanceRegister.filter((a) => a.status === "late").length;
+  const absentCount = attendanceRegister.filter((a) => a.status === "absent").length;
+  const excusedCount = attendanceRegister.filter((a) => a.status === "excused").length;
+  const totalCounted = presentCount + lateCount + absentCount + excusedCount;
   const attendancePercentage =
-    totalMarked > 0 ? Math.round((presentOrLate / totalMarked) * 100) : null;
+    totalCounted > 0 ? Math.round(((presentCount + lateCount) / totalCounted) * 100) : null;
 
   return NextResponse.json({
+    todayIso,
     portalAccess: !portalApproved && isAdmin ? ("admin_preview" as const) : ("approved" as const),
     isAdminPreview: !portalApproved && isAdmin,
     user: {
@@ -180,13 +298,14 @@ export async function GET() {
       };
     }),
     attendance: attendanceRows,
+    attendanceRegister,
     attendanceAuditLogs: auditRows,
     attendanceSummary: {
-      present: attendanceRows.filter((a) => a.status === "present").length,
-      late: attendanceRows.filter((a) => a.status === "late").length,
-      absent: attendanceRows.filter((a) => a.status === "absent").length,
-      excused: attendanceRows.filter((a) => a.status === "excused").length,
-      total: totalMarked,
+      present: presentCount,
+      late: lateCount,
+      absent: absentCount,
+      excused: excusedCount,
+      total: totalCounted,
       percentage: attendancePercentage,
     },
     progress: progressRows,
@@ -194,5 +313,6 @@ export async function GET() {
       ...ord,
       items: userOrderItems.filter((item) => item.orderId === ord.id),
     })),
+    kitDispatches: kitDispatchRows,
   });
 }

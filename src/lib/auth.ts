@@ -6,9 +6,11 @@ import { users, type AdminPermission, type User } from "@/db/schema";
 
 const SESSION_COOKIE_NAME = "saa_session";
 const STATE_COOKIE_NAME = "saa_oauth_state";
+const INTENT_COOKIE_NAME = "saa_oauth_intent";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 
-export type SessionRole = "student" | "admin" | "super_admin";
+export type SessionRole = "customer" | "student" | "admin" | "super_admin";
+export type OAuthIntent = "portal" | "shop";
 
 function getAuthSecret(): string {
   const secret = process.env.AUTH_SECRET || process.env.GOOGLE_CLIENT_SECRET;
@@ -85,9 +87,53 @@ export async function clearSessionCookie() {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
-export async function setOAuthStateCookie(state: string) {
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt$${salt}$${hash}`;
+}
+
+export function verifyPassword(
+  password: string,
+  storedHash: string | null | undefined
+): boolean {
+  if (!storedHash || !storedHash.startsWith("scrypt$")) return false;
+  const parts = storedHash.split("$");
+  if (parts.length !== 3) return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHex, "hex");
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+export function hashOtp(email: string, otp: string): string {
+  return crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`otp:${email.trim().toLowerCase()}:${otp.trim()}`)
+    .digest("hex");
+}
+
+export function verifyOtpHash(email: string, otp: string, storedHash: string): boolean {
+  const computed = hashOtp(email, otp);
+  return safeEqual(computed, storedHash);
+}
+
+export async function setOAuthStateCookie(state: string, intent: OAuthIntent = "portal") {
   const cookieStore = await cookies();
   cookieStore.set(STATE_COOKIE_NAME, state, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: shouldUseSecureCookie(),
+    path: "/",
+    maxAge: 60 * 10,
+  });
+  cookieStore.set(INTENT_COOKIE_NAME, intent, {
     httpOnly: true,
     sameSite: "lax",
     secure: shouldUseSecureCookie(),
@@ -102,6 +148,13 @@ export async function consumeOAuthStateCookie(receivedState: string | null): Pro
   cookieStore.delete(STATE_COOKIE_NAME);
   if (!stored || !receivedState) return false;
   return safeEqual(stored, receivedState);
+}
+
+export async function consumeOAuthIntentCookie(): Promise<OAuthIntent> {
+  const cookieStore = await cookies();
+  const intent = cookieStore.get(INTENT_COOKIE_NAME)?.value;
+  cookieStore.delete(INTENT_COOKIE_NAME);
+  return intent === "shop" ? "shop" : "portal";
 }
 
 export async function getSessionUser(): Promise<User | null> {

@@ -28,6 +28,7 @@ import type {
   Order,
   OrderItem,
   StudentAttendanceRow,
+  StudentKitDispatchRow,
   StudentProgressRow,
   StudioBatch,
   StudioSlot,
@@ -36,6 +37,7 @@ import { BrandLogo } from "./BrandLogo";
 import { PhotoUploadField } from "./PhotoUploadField";
 import { isNavbarAdmin, Navbar, type NavbarUser } from "./Navbar";
 import { resolveThemedImage, type StudioThemeKey } from "@/lib/theme-shared";
+import { formatShortDate } from "@/lib/dates";
 import { buildWhatsAppUrl, STUDIO_WHATSAPP } from "@/lib/whatsapp";
 
 interface PortalBatch extends StudioBatch {
@@ -43,7 +45,19 @@ interface PortalBatch extends StudioBatch {
   slotTimeRange: string;
 }
 
+interface PortalAttendanceRegisterRow {
+  id: string;
+  enrollmentId: number;
+  batchId: number | null;
+  batchName: string;
+  attendanceDate: string;
+  weekday: string;
+  status: "present" | "absent" | "late" | "excused" | "unmarked";
+  derivedAbsent: boolean;
+}
+
 interface PortalOverviewResponse {
+  todayIso?: string;
   portalAccess: "approved" | "admin_preview" | "pending_approval";
   isAdminPreview: boolean;
   user: NavbarUser;
@@ -55,6 +69,7 @@ interface PortalOverviewResponse {
   modules: CurriculumModule[];
   batches: PortalBatch[];
   attendance: StudentAttendanceRow[];
+  attendanceRegister?: PortalAttendanceRegisterRow[];
   attendanceAuditLogs: AttendanceAuditLogRow[];
   attendanceSummary: {
     present: number;
@@ -66,20 +81,40 @@ interface PortalOverviewResponse {
   };
   progress: StudentProgressRow[];
   orders: Array<Order & { items: OrderItem[] }>;
+  kitDispatches?: StudentKitDispatchRow[];
 }
 
-type PortalSection = "overview" | "attendance" | "syllabus" | "orders";
+export type PortalSection = "overview" | "attendance" | "syllabus" | "orders";
 
 const PORTAL_NAV: Array<{
   id: PortalSection;
+  href: string;
   label: string;
   mobileLabel: string;
   icon: typeof LayoutDashboard;
 }> = [
-  { id: "overview", label: "Overview", mobileLabel: "Home", icon: LayoutDashboard },
-  { id: "attendance", label: "Attendance & Fees", mobileLabel: "Attend", icon: CheckSquare },
-  { id: "syllabus", label: "Stitch Syllabus", mobileLabel: "Syllabus", icon: BookOpen },
-  { id: "orders", label: "Material Orders", mobileLabel: "Orders", icon: Package },
+  { id: "overview", href: "/portal", label: "Overview", mobileLabel: "Home", icon: LayoutDashboard },
+  {
+    id: "attendance",
+    href: "/portal/attendance",
+    label: "Attendance & Fees",
+    mobileLabel: "Attend",
+    icon: CheckSquare,
+  },
+  {
+    id: "syllabus",
+    href: "/portal/syllabus",
+    label: "Stitch Syllabus",
+    mobileLabel: "Syllabus",
+    icon: BookOpen,
+  },
+  {
+    id: "orders",
+    href: "/portal/orders",
+    label: "Class Kits & Orders",
+    mobileLabel: "Kits",
+    icon: Package,
+  },
 ];
 
 function initials(name: string): string {
@@ -91,13 +126,19 @@ export function PortalClient({
   theme,
   initialUser,
   authError,
+  section = "overview",
 }: {
   theme: StudioThemeKey;
   initialUser: NavbarUser | null;
   authError?: string;
+  section?: PortalSection;
 }) {
-  const [section, setSection] = useState<PortalSection>("overview");
   const [data, setData] = useState<PortalOverviewResponse | null>(null);
+  const [attendanceTab, setAttendanceTab] = useState<"attendance" | "fees">("attendance");
+  const [attendanceFilter, setAttendanceFilter] = useState<
+    "all" | "present" | "absent" | "late" | "excused"
+  >("all");
+  const [ordersTab, setOrdersTab] = useState<"kits" | "orders">("kits");
   const [loading, setLoading] = useState(Boolean(initialUser));
   const [error, setError] = useState<string | null>(null);
 
@@ -253,6 +294,7 @@ export function PortalClient({
     const modules = data?.modules ?? [];
     const progress = data?.progress ?? [];
     const orders = data?.orders ?? [];
+    const kitDispatches = data?.kitDispatches ?? [];
 
     const allModuleSlots = enrollments.flatMap((enr) => {
       const courseMods = modules.filter((m) => m.courseId === enr.courseId);
@@ -284,6 +326,7 @@ export function PortalClient({
       modules,
       progress,
       orders,
+      kitDispatches,
       allModuleSlots,
       notStarted,
       submitted,
@@ -333,8 +376,16 @@ export function PortalClient({
               New student? Sign in with Google first to link your email, or{" "}
               <Link href="/#classes" className="font-semibold text-brand-text underline">
                 browse studio classes &amp; fee tracks
+              </Link>
+              . Just buying Aari materials?{" "}
+              <Link href="/account" className="font-semibold text-brand-text underline">
+                Open Buyer Account
               </Link>{" "}
-              on our main page.
+              or{" "}
+              <Link href="/track" className="font-semibold text-brand-text underline">
+                Track Order
+              </Link>
+              .
             </div>
           </div>
         </PortalGatewayBackdrop>
@@ -693,7 +744,7 @@ export function PortalClient({
   return (
     <div className="min-h-screen bg-brand-canvas text-ink-primary lg:flex">
       {/* DESKTOP SIDEBAR */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-ink-primary/10 bg-white">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-y-auto border-r border-ink-primary/10 bg-white">
         <div>
           <div className="flex h-16 items-center justify-between border-b border-ink-primary/10 px-6">
             <BrandLogo short size="sm" />
@@ -711,10 +762,9 @@ export function PortalClient({
                 const Icon = item.icon;
                 const active = section === item.id;
                 return (
-                  <button
+                  <Link
                     key={item.id}
-                    type="button"
-                    onClick={() => setSection(item.id)}
+                    href={item.href}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
                       active
                         ? "bg-brand-wash text-brand-deep"
@@ -725,7 +775,7 @@ export function PortalClient({
                       <Icon className="h-4 w-4" />
                       {item.label}
                     </span>
-                  </button>
+                  </Link>
                 );
               })}
             </nav>
@@ -829,28 +879,29 @@ export function PortalClient({
       </header>
 
       {/* MAIN CONTENT */}
-      <main className="min-w-0 flex-1 p-4 pb-24 sm:p-6 lg:p-8 lg:pb-10">
-        <div className="mb-6 hidden items-center justify-between lg:flex">
+      <main className="min-w-0 flex-1 px-0 pt-0 pb-24 sm:p-6 lg:p-8 lg:pb-10">
+        <div className="mb-5 hidden items-center justify-between border-b border-ink-primary/10 bg-white px-6 py-3.5 lg:-mx-8 lg:-mt-8 lg:mb-6 lg:flex">
           <div>
-            <h1 className="font-display text-3xl font-bold text-ink-primary uppercase">
+            <h1 className="text-lg font-bold leading-tight tracking-tight text-ink-primary xl:text-[20px]">
               {activeNav.label}
             </h1>
-            <p className="text-xs text-ink-muted">
+            <p className="mt-1 text-[11px] leading-snug text-ink-muted">
               Welcome back, {initialUser.fullName}
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => void loadOverview()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+              aria-label="Refresh"
+              title="Refresh"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-primary/12 bg-white text-ink-muted shadow-2xs transition hover:border-ink-primary/25 hover:bg-brand-canvas/60 hover:text-ink-primary"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             </button>
             <Link
               href="/#materials"
-              className="inline-flex h-9 items-center rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+              className="inline-flex h-8 items-center rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
             >
               Shop Kits
             </Link>
@@ -858,7 +909,7 @@ export function PortalClient({
         </div>
 
         {data?.portalAccess === "admin_preview" && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-primary/20 bg-brand-wash px-4 py-2.5 text-xs font-semibold text-brand-deep">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-none border-y border-brand-primary/20 bg-brand-wash px-3.5 py-2.5 text-xs font-semibold text-brand-deep sm:mb-4 sm:rounded-xl sm:border sm:px-4">
             <span>
               Admin Preview Mode — Student users must be added to a studio batch by email to open
               this portal.
@@ -881,265 +932,700 @@ export function PortalClient({
               <div key={n} className="h-28 animate-pulse rounded-2xl bg-white" />
             ))}
           </div>
-        ) : section === "overview" ? (
-          <div className="space-y-6">
-            {/* 4 SUMMARY CARDS (Desktop 4-col, Mobile 2x2) */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl bg-brand-deep p-4 text-white sm:p-5">
-                <p className="text-xs text-brand-on-dark">Overall Mastery</p>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {summary.masteryPct}%
-                </p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
-                  <div
-                    className="h-full rounded-full bg-brand-on-dark"
-                    style={{ width: `${Math.max(8, summary.masteryPct)}%` }}
-                  />
-                </div>
-              </div>
+        ) : section === "overview" ? (() => {
+          const primaryEnrollment = summary.enrollments[0];
+          const primaryBatch = primaryEnrollment
+            ? (data?.batches ?? []).find((b) => b.id === primaryEnrollment.batchId)
+            : undefined;
+          const totalCourseFee = summary.enrollments.reduce(
+            (sum, e) => sum + (e.feeTotalInr ?? 0),
+            0
+          );
+          const totalPaidFee = summary.enrollments.reduce(
+            (sum, e) => sum + (e.feePaidInr ?? 0),
+            0
+          );
+          const totalBalance = Math.max(0, totalCourseFee - totalPaidFee);
+          const recentAttendance = (data?.attendanceRegister ?? []).slice(0, 5);
+          const latestKit = summary.kitDispatches[0];
 
-              <button
-                type="button"
-                onClick={() => setSection("attendance")}
-                className="card-lift rounded-2xl bg-brand-primary p-4 text-left text-brand-on-primary sm:p-5"
-              >
-                <p className="text-xs opacity-80">Attendance Rate</p>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {data?.attendanceSummary?.percentage !== null &&
-                  data?.attendanceSummary?.percentage !== undefined
-                    ? `${data.attendanceSummary.percentage}%`
-                    : "—"}
-                </p>
-                <p className="mt-2 text-[11px] opacity-80">
-                  {data?.attendanceSummary?.total
-                    ? `${(data.attendanceSummary.present ?? 0) + (data.attendanceSummary.late ?? 0)}/${data.attendanceSummary.total} sessions`
-                    : `${summary.enrollments.length} active track(s)`}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSection("syllabus")}
-                className="card-lift rounded-2xl bg-brand-wash p-4 text-left text-ink-primary sm:p-5"
-              >
-                <p className="text-xs font-semibold text-brand-text">In Review</p>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {summary.submitted.length}
-                </p>
-                <p className="mt-2 text-[11px] text-ink-muted">
-                  {summary.approved.length} approved frames
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSection("orders")}
-                className="card-lift rounded-2xl border border-ink-primary/10 bg-white p-4 text-left text-ink-primary sm:p-5"
-              >
-                <p className="text-xs text-ink-muted">Material Orders</p>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {summary.orders.length}
-                </p>
-                <p className="mt-2 text-[11px] text-ink-muted">Courier tracking</p>
-              </button>
-            </div>
-
-            {/* 4-COLUMN MODULE PIPELINE (Desktop 4-col, Mobile clean vertical stack) */}
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <StudentStageColumn
-                title="To Practice"
-                count={summary.notStarted.length}
-                emptyText="All modules started"
-                items={summary.notStarted.slice(0, 3)}
-                onAction={(slot) => {
-                  setError(null);
-                  setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
-                  setSubmissionUrl("");
-                  setStudentNotes("");
-                }}
-              />
-              <StudentStageColumn
-                title="Submitted"
-                count={summary.submitted.length}
-                emptyText="No frames awaiting review"
-                items={summary.submitted.slice(0, 3)}
-                onAction={(slot) => {
-                  setError(null);
-                  setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
-                  setSubmissionUrl(slot.prog?.submissionImageUrl ?? "");
-                  setStudentNotes(slot.prog?.studentNotes ?? "");
-                }}
-              />
-              <StudentStageColumn
-                title="Needs Revision"
-                count={summary.needsRevision.length}
-                emptyText="No revisions requested"
-                items={summary.needsRevision.slice(0, 3)}
-                onAction={(slot) => {
-                  setError(null);
-                  setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
-                  setSubmissionUrl(slot.prog?.submissionImageUrl ?? "");
-                  setStudentNotes(slot.prog?.studentNotes ?? "");
-                }}
-              />
-              <StudentStageColumn
-                title="Approved"
-                count={summary.approved.length}
-                emptyText="Complete your first module"
-                items={summary.approved.slice(0, 3)}
-                done
-                onAction={(slot) => {
-                  setError(null);
-                  setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
-                  setSubmissionUrl(slot.prog?.submissionImageUrl ?? "");
-                  setStudentNotes(slot.prog?.studentNotes ?? "");
-                }}
-              />
-            </div>
-
-            {/* QUICK MOBILE/DESKTOP NEXT ACTION */}
-            {summary.enrollments.length === 0 && (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
-                No classes linked to <strong>{initialUser.email}</strong> yet.{" "}
-                <Link href="/#classes" className="font-semibold text-brand-text underline">
-                  Book a free trial or enroll
-                </Link>{" "}
-                with this email to unlock your module syllabus here.
-              </div>
-            )}
-          </div>
-        ) : section === "attendance" ? (
-          <div className="space-y-6">
-            {/* ASSIGNED BATCHES & FEES */}
-            {summary.enrollments.length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
-                No course admissions linked to <strong>{initialUser.email}</strong> yet.
-              </div>
-            ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {summary.enrollments.map((enr) => {
-                  const batch = (data?.batches ?? []).find((b) => b.id === enr.batchId);
-                  const totalFee = enr.feeTotalInr ?? 0;
-                  const paidFee = enr.feePaidInr ?? 0;
-                  const balance = Math.max(0, totalFee - paidFee);
-                  return (
-                    <div
-                      key={enr.id}
-                      className="rounded-2xl border border-ink-primary/10 bg-white p-5"
-                    >
-                      <div className="flex items-center justify-between text-xs font-bold text-brand-text">
-                        <span>{enr.referenceCode}</span>
-                        <span className="rounded-full bg-brand-wash px-2.5 py-0.5 uppercase">
-                          {enr.status}
+          return (
+            <div className="space-y-4 sm:space-y-6">
+              {/* ACTIVE BATCH / ENROLLMENT SUMMARY BANNER */}
+              <section className="flex flex-col justify-between gap-4 rounded-none border-y border-ink-primary/12 bg-white px-4 py-4 shadow-2xs sm:flex-row sm:items-center sm:rounded-2xl sm:border sm:px-6 sm:py-5">
+                <div className="min-w-0">
+                  {primaryEnrollment ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center rounded-md bg-brand-wash px-2 py-0.5 text-[10px] font-bold tracking-wider text-brand-deep uppercase">
+                          {primaryBatch?.batchCode ?? primaryEnrollment.referenceCode}
+                        </span>
+                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 capitalize ring-1 ring-emerald-200/70">
+                          {primaryEnrollment.status}
+                        </span>
+                        <span className="text-[11px] font-medium text-ink-muted">
+                          {primaryEnrollment.learningMode}
                         </span>
                       </div>
-                      <h2 className="font-display mt-2 text-2xl font-bold text-ink-primary uppercase">
-                        {batch ? batch.name : enr.preferredSlot}
+                      <h2 className="mt-1.5 truncate text-lg font-bold tracking-tight text-ink-primary sm:text-xl">
+                        {primaryBatch?.name ?? primaryEnrollment.preferredSlot}
                       </h2>
-                      <p className="mt-1 text-xs text-ink-muted">
-                        {batch
-                          ? `${batch.batchCode} · ${batch.slotLabel}${batch.slotTimeRange ? ` (${batch.slotTimeRange})` : ""} · Instructor: ${batch.instructorName}`
-                          : `Mode: ${enr.learningMode} · Pending batch assignment`}
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {primaryBatch
+                          ? `${primaryBatch.slotLabel}${
+                              primaryBatch.slotTimeRange ? ` (${primaryBatch.slotTimeRange})` : ""
+                            } · Instructor: ${primaryBatch.instructorName}`
+                          : "Batch timing assigned by studio administration"}
                       </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-[11px] font-bold tracking-wider text-brand-text uppercase">
+                        Student Workspace
+                      </p>
+                      <h2 className="mt-0.5 text-lg font-bold tracking-tight text-ink-primary">
+                        Welcome, {initialUser.fullName}
+                      </h2>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        No active batch linked to <strong>{initialUser.email}</strong> yet.
+                      </p>
+                    </>
+                  )}
+                </div>
 
-                      <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-brand-wash-soft p-3 text-center">
-                        <div>
-                          <p className="text-[10px] font-semibold text-ink-muted uppercase">
-                            Course Fee
-                          </p>
-                          <p className="tabular-nums mt-0.5 text-sm font-bold text-ink-primary">
-                            ₹{totalFee.toLocaleString("en-IN")}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-semibold text-ink-muted uppercase">
-                            Paid
-                          </p>
-                          <p className="tabular-nums mt-0.5 text-sm font-bold text-brand-text">
-                            ₹{paidFee.toLocaleString("en-IN")}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-semibold text-ink-muted uppercase">
-                            Balance
-                          </p>
-                          <p
-                            className={`tabular-nums mt-0.5 text-sm font-bold ${
-                              balance > 0 ? "text-red-700" : "text-brand-text"
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <Link
+                    href="/portal/syllabus"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Submit Practice
+                  </Link>
+                  <Link
+                    href="/portal/attendance"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-ink-primary/15 bg-white px-3.5 text-xs font-semibold text-ink-primary transition hover:bg-brand-canvas/60"
+                  >
+                    <CalendarDays className="h-3.5 w-3.5 text-ink-muted" />
+                    Attendance
+                  </Link>
+                </div>
+              </section>
+
+              {/* 4 UNIFORM EXECUTIVE KPI CARDS */}
+              <div className="grid grid-cols-2 gap-2 px-2 sm:gap-4 sm:p-0 lg:grid-cols-4">
+                <Link
+                  href="/portal/syllabus"
+                  className="flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 shadow-2xs transition hover:border-brand-primary/35 sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-ink-muted">Course Mastery</span>
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-wash text-brand-deep">
+                      <BookOpen className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
+                    {summary.masteryPct}%
+                  </p>
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-brand-canvas">
+                      <div
+                        className="h-full rounded-full bg-brand-primary transition-all"
+                        style={{ width: `${summary.masteryPct}%` }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-ink-muted tabular-nums">
+                      {summary.approved.length} of {summary.allModuleSlots.length} approved
+                    </p>
+                  </div>
+                </Link>
+
+                <Link
+                  href="/portal/attendance"
+                  className="flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 shadow-2xs transition hover:border-brand-primary/35 sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-ink-muted">Attendance</span>
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                      <CheckSquare className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
+                    {data?.attendanceSummary?.percentage !== null &&
+                    data?.attendanceSummary?.percentage !== undefined
+                      ? `${data.attendanceSummary.percentage}%`
+                      : "—"}
+                  </p>
+                  <p className="mt-2.5 text-[11px] text-ink-muted tabular-nums">
+                    {(data?.attendanceSummary?.present ?? 0) + (data?.attendanceSummary?.late ?? 0)}{" "}
+                    present ·{" "}
+                    <span
+                      className={
+                        (data?.attendanceSummary?.absent ?? 0) > 0
+                          ? "font-semibold text-red-700"
+                          : ""
+                      }
+                    >
+                      {data?.attendanceSummary?.absent ?? 0} absent
+                    </span>
+                  </p>
+                </Link>
+
+                <Link
+                  href="/portal/attendance"
+                  className="flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 shadow-2xs transition hover:border-brand-primary/35 sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-ink-muted">Fee Balance</span>
+                    <span
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${
+                        totalBalance > 0
+                          ? "bg-red-50 text-red-700"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p
+                    className={`tabular-nums mt-2 text-2xl font-bold tracking-tight sm:text-3xl ${
+                      totalBalance > 0 ? "text-red-700" : "text-ink-primary"
+                    }`}
+                  >
+                    {totalBalance > 0 ? `₹${totalBalance.toLocaleString("en-IN")}` : "Paid"}
+                  </p>
+                  <p className="mt-2.5 text-[11px] text-ink-muted tabular-nums">
+                    Paid ₹{totalPaidFee.toLocaleString("en-IN")} of ₹
+                    {totalCourseFee.toLocaleString("en-IN")}
+                  </p>
+                </Link>
+
+                <Link
+                  href="/portal/orders"
+                  className="flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 shadow-2xs transition hover:border-brand-primary/35 sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-ink-muted">Kits &amp; Orders</span>
+                    <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand-canvas text-ink-primary">
+                      <Package className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="tabular-nums mt-2 text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
+                    {summary.kitDispatches.length + summary.orders.length}
+                  </p>
+                  <p className="mt-2.5 text-[11px] text-ink-muted tabular-nums">
+                    {summary.kitDispatches.length} class kit(s) · {summary.orders.length} store
+                  </p>
+                </Link>
+              </div>
+
+              {/* MAIN 2-COLUMN WORKSPACE GRID */}
+              <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+                {/* LEFT: MODULE PROGRESS BOARD */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:col-span-8">
+                  <StudentStageColumn
+                    title="To Practice"
+                    count={summary.notStarted.length}
+                    tone="neutral"
+                    emptyText="All modules started"
+                    items={summary.notStarted.slice(0, 3)}
+                    onAction={(slot) => {
+                      setError(null);
+                      setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
+                      setSubmissionUrl("");
+                      setStudentNotes("");
+                    }}
+                  />
+                  <StudentStageColumn
+                    title="Submitted"
+                    count={summary.submitted.length}
+                    tone="amber"
+                    emptyText="No frames awaiting review"
+                    items={summary.submitted.slice(0, 3)}
+                    onAction={(slot) => {
+                      setError(null);
+                      setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
+                      setSubmissionUrl(slot.prog?.submissionImageUrl ?? "");
+                      setStudentNotes(slot.prog?.studentNotes ?? "");
+                    }}
+                  />
+                  <StudentStageColumn
+                    title="Needs Revision"
+                    count={summary.needsRevision.length}
+                    tone="red"
+                    emptyText="No revisions requested"
+                    items={summary.needsRevision.slice(0, 3)}
+                    onAction={(slot) => {
+                      setError(null);
+                      setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
+                      setSubmissionUrl(slot.prog?.submissionImageUrl ?? "");
+                      setStudentNotes(slot.prog?.studentNotes ?? "");
+                    }}
+                  />
+                  <StudentStageColumn
+                    title="Approved"
+                    count={summary.approved.length}
+                    tone="emerald"
+                    emptyText="Complete your first module"
+                    items={summary.approved.slice(0, 3)}
+                    done
+                    onAction={(slot) => {
+                      setError(null);
+                      setActiveSubmission({ enrollmentId: slot.enrollment.id, mod: slot.mod });
+                      setSubmissionUrl(slot.prog?.submissionImageUrl ?? "");
+                      setStudentNotes(slot.prog?.studentNotes ?? "");
+                    }}
+                  />
+                </div>
+
+                {/* RIGHT: RECENT ATTENDANCE & CLASS KIT SNAPSHOT */}
+                <div className="space-y-4 lg:col-span-4">
+                  <div className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white shadow-2xs sm:rounded-2xl sm:border">
+                    <div className="flex items-center justify-between border-b border-ink-primary/10 px-4 py-3">
+                      <h3 className="text-xs font-bold tracking-wider text-ink-primary uppercase">
+                        Recent Attendance
+                      </h3>
+                      <Link
+                        href="/portal/attendance"
+                        className="text-[11px] font-semibold text-brand-text hover:underline"
+                      >
+                        Full register →
+                      </Link>
+                    </div>
+                    {recentAttendance.length === 0 ? (
+                      <p className="px-4 py-6 text-center text-xs text-ink-muted">
+                        No scheduled sessions yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-ink-primary/10">
+                        {recentAttendance.map((att) => (
+                          <div
+                            key={att.id}
+                            className={`flex items-center justify-between px-4 py-2.5 text-xs ${
+                              att.status === "absent" ? "bg-red-50/45" : ""
                             }`}
                           >
-                            ₹{balance.toLocaleString("en-IN")}
-                          </p>
-                        </div>
+                            <span className="tabular-nums font-medium text-ink-primary">
+                              {formatShortDate(att.attendanceDate)}{" "}
+                              <span className="text-ink-muted">· {att.weekday}</span>
+                            </span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                att.status === "present"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : att.status === "absent"
+                                  ? "bg-red-100 text-red-700"
+                                  : att.status === "late"
+                                  ? "bg-amber-50 text-amber-700"
+                                  : att.status === "excused"
+                                  ? "bg-sky-50 text-sky-700"
+                                  : "bg-brand-canvas text-ink-muted"
+                              }`}
+                            >
+                              {att.status === "unmarked" ? "Pending" : att.status}
+                            </span>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    )}
+                  </div>
 
-            {/* DAILY ATTENDANCE HISTORY */}
-            <div className="rounded-2xl border border-ink-primary/10 bg-white p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-display text-xl font-bold text-ink-primary uppercase">
-                    Daily Attendance Register
-                  </h3>
-                  <p className="text-xs text-ink-muted">
-                    Synced live from your Sarah Ann Aari studio batch register.
-                  </p>
+                  <div className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white shadow-2xs sm:rounded-2xl sm:border">
+                    <div className="flex items-center justify-between border-b border-ink-primary/10 px-4 py-3">
+                      <h3 className="text-xs font-bold tracking-wider text-ink-primary uppercase">
+                        Class Kit Status
+                      </h3>
+                      <Link
+                        href="/portal/orders"
+                        className="text-[11px] font-semibold text-brand-text hover:underline"
+                      >
+                        View all →
+                      </Link>
+                    </div>
+                    {latestKit ? (
+                      <div className="space-y-2 p-4 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-brand-text tabular-nums">
+                            {latestKit.dispatchCode}
+                          </span>
+                          <span className="rounded-md bg-brand-wash px-2 py-0.5 text-[10px] font-bold text-brand-deep uppercase">
+                            {latestKit.dispatchStatus.replace("_", " ")}
+                          </span>
+                        </div>
+                        <p className="font-semibold text-ink-primary">{latestKit.kitTitle}</p>
+                        <p className="text-[11px] text-ink-muted">
+                          {latestKit.deliveryMode === "studio_handover"
+                            ? "Studio Handover"
+                            : "Courier Dispatch"}
+                          {latestKit.trackingNumber
+                            ? ` · Tracking: ${latestKit.trackingNumber}`
+                            : ""}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="px-4 py-5 text-center text-xs text-ink-muted">
+                        No class kit dispatched yet.
+                      </p>
+                    )}
+                  </div>
                 </div>
-                {data?.attendanceSummary && (
-                  <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
-                    <span className="rounded-full bg-brand-wash px-3 py-1 text-brand-text">
-                      Present: {data.attendanceSummary.present}
+              </div>
+            </div>
+          );
+        })() : section === "attendance" ? (() => {
+          const registerRows = data?.attendanceRegister ?? [];
+          const filteredRegister = registerRows.filter((row) =>
+            attendanceFilter === "all" ? true : row.status === attendanceFilter
+          );
+          const totalCourseFee = summary.enrollments.reduce(
+            (sum, e) => sum + (e.feeTotalInr ?? 0),
+            0
+          );
+          const totalPaidFee = summary.enrollments.reduce(
+            (sum, e) => sum + (e.feePaidInr ?? 0),
+            0
+          );
+          const totalBalance = Math.max(0, totalCourseFee - totalPaidFee);
+
+          return (
+            <div className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white sm:rounded-2xl sm:border sm:shadow-xs">
+              {/* TOP TAB BAR: ATTENDANCE VS FEES */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/10 bg-white px-3.5 py-3 sm:px-5">
+                <div
+                  role="tablist"
+                  aria-label="Attendance and Fees view"
+                  className="inline-flex items-center gap-1 rounded-lg border border-ink-primary/10 bg-brand-canvas/60 p-0.5"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={attendanceTab === "attendance"}
+                    onClick={() => setAttendanceTab("attendance")}
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition ${
+                      attendanceTab === "attendance"
+                        ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                        : "font-medium text-ink-muted hover:text-ink-primary"
+                    }`}
+                  >
+                    <span>Daily Attendance</span>
+                    <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] leading-none font-semibold text-brand-text tabular-nums">
+                      {data?.attendanceSummary?.percentage !== null &&
+                      data?.attendanceSummary?.percentage !== undefined
+                        ? `${data.attendanceSummary.percentage}%`
+                        : "—"}
                     </span>
-                    <span className="rounded-full bg-brand-canvas px-3 py-1 text-ink-primary">
-                      Late: {data.attendanceSummary.late}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={attendanceTab === "fees"}
+                    onClick={() => setAttendanceTab("fees")}
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition ${
+                      attendanceTab === "fees"
+                        ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                        : "font-medium text-ink-muted hover:text-ink-primary"
+                    }`}
+                  >
+                    <span>Fees &amp; Payments</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] leading-none font-semibold tabular-nums ${
+                        totalBalance > 0
+                          ? "bg-red-50 text-red-700"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {totalBalance > 0 ? `Due ₹${totalBalance.toLocaleString("en-IN")}` : "Paid"}
                     </span>
-                    <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">
-                      Absent: {data.attendanceSummary.absent}
-                    </span>
+                  </button>
+                </div>
+
+                {attendanceTab === "attendance" && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    {(["all", "present", "absent", "late", "excused"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setAttendanceFilter(st)}
+                        className={`h-7 rounded-md px-2.5 text-[11px] capitalize transition ${
+                          attendanceFilter === st
+                            ? st === "absent"
+                              ? "bg-red-600 font-semibold text-white"
+                              : "bg-brand-primary font-semibold text-brand-on-primary"
+                            : "bg-brand-canvas/60 font-medium text-ink-muted hover:text-ink-primary"
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
 
-              {(data?.attendance ?? []).length === 0 ? (
-                <div className="mt-4 rounded-xl bg-brand-canvas p-6 text-center text-xs text-ink-muted">
-                  No attendance sessions recorded yet for your account.
+              {attendanceTab === "attendance" ? (
+                <div>
+                  {/* SUMMARY METRICS STRIP */}
+                  <div className="grid grid-cols-2 gap-px border-b border-ink-primary/10 bg-ink-primary/10 sm:grid-cols-5">
+                    <div className="bg-brand-wash-soft px-4 py-3">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Rate
+                      </p>
+                      <p className="tabular-nums mt-0.5 text-lg font-bold text-brand-deep">
+                        {data?.attendanceSummary?.percentage !== null &&
+                        data?.attendanceSummary?.percentage !== undefined
+                          ? `${data.attendanceSummary.percentage}%`
+                          : "—"}
+                      </p>
+                    </div>
+                    <div className="bg-white px-4 py-3">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Present
+                      </p>
+                      <p className="tabular-nums mt-0.5 text-lg font-bold text-emerald-700">
+                        {data?.attendanceSummary?.present ?? 0}
+                      </p>
+                    </div>
+                    <div className="bg-white px-4 py-3">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Absent
+                      </p>
+                      <p className="tabular-nums mt-0.5 text-lg font-bold text-red-700">
+                        {data?.attendanceSummary?.absent ?? 0}
+                      </p>
+                    </div>
+                    <div className="bg-white px-4 py-3">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Late
+                      </p>
+                      <p className="tabular-nums mt-0.5 text-lg font-bold text-amber-700">
+                        {data?.attendanceSummary?.late ?? 0}
+                      </p>
+                    </div>
+                    <div className="col-span-2 bg-white px-4 py-3 sm:col-span-1">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Excused
+                      </p>
+                      <p className="tabular-nums mt-0.5 text-lg font-bold text-ink-primary">
+                        {data?.attendanceSummary?.excused ?? 0}
+                      </p>
+                    </div>
+                  </div>
+
+                  {filteredRegister.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-ink-muted">
+                      No {attendanceFilter === "all" ? "scheduled" : attendanceFilter} attendance
+                      sessions yet.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="hidden overflow-x-auto md:block">
+                        <table className="w-full border-collapse text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-ink-primary/10 bg-brand-wash-soft/50 text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                              <th className="py-2.5 pr-3 pl-5">Date</th>
+                              <th className="px-3 py-2.5">Day</th>
+                              <th className="px-3 py-2.5">Batch</th>
+                              <th className="py-2.5 pr-5 pl-3 text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-ink-primary/10">
+                            {filteredRegister.map((att) => (
+                              <tr
+                                key={att.id}
+                                className={
+                                  att.status === "absent"
+                                    ? "bg-red-50/45"
+                                    : "even:bg-brand-tint-alt/40"
+                                }
+                              >
+                                <td className="tabular-nums py-2.5 pr-3 pl-5 font-semibold text-ink-primary">
+                                  <span className="inline-flex items-center gap-2">
+                                    <CalendarDays className="h-3.5 w-3.5 text-brand-text" />
+                                    {formatShortDate(att.attendanceDate)}{" "}
+                                    <span className="font-normal text-ink-muted">
+                                      ({att.attendanceDate})
+                                    </span>
+                                  </span>
+                                </td>
+                                <td className="px-3 py-2.5 font-medium text-ink-muted">
+                                  {att.weekday}
+                                </td>
+                                <td className="px-3 py-2.5 text-ink-primary">{att.batchName}</td>
+                                <td className="py-2.5 pr-5 pl-3 text-right">
+                                  <span
+                                    className={`inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                                      att.status === "present"
+                                        ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
+                                        : att.status === "absent"
+                                        ? "bg-red-100 text-red-800 ring-1 ring-red-200/80"
+                                        : att.status === "late"
+                                        ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80"
+                                        : att.status === "excused"
+                                        ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200/80"
+                                        : "bg-brand-canvas text-ink-muted"
+                                    }`}
+                                  >
+                                    {att.status === "unmarked" ? "Pending" : att.status}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div className="divide-y divide-ink-primary/10 md:hidden">
+                        {filteredRegister.map((att) => (
+                          <div
+                            key={att.id}
+                            className={`flex items-center justify-between gap-3 px-3.5 py-3 text-xs ${
+                              att.status === "absent" ? "bg-red-50/45" : ""
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-ink-primary tabular-nums">
+                                {formatShortDate(att.attendanceDate)} · {att.weekday}
+                              </p>
+                              <p className="truncate text-[11px] text-ink-muted">
+                                {att.batchName}
+                              </p>
+                            </div>
+                            <span
+                              className={`shrink-0 rounded-md px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                                att.status === "present"
+                                  ? "bg-emerald-50 text-emerald-800"
+                                  : att.status === "absent"
+                                  ? "bg-red-100 text-red-800"
+                                  : att.status === "late"
+                                  ? "bg-amber-50 text-amber-800"
+                                  : att.status === "excused"
+                                  ? "bg-sky-50 text-sky-800"
+                                  : "bg-brand-canvas text-ink-muted"
+                              }`}
+                            >
+                              {att.status === "unmarked" ? "Pending" : att.status}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
-                <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {(data?.attendance ?? []).map((att) => (
-                    <div
-                      key={att.id}
-                      className="flex items-center justify-between rounded-xl border border-ink-primary/10 bg-brand-canvas px-4 py-3 text-xs"
-                    >
-                      <span className="flex items-center gap-2 font-semibold text-ink-primary">
-                        <CalendarDays className="h-3.5 w-3.5 text-brand-text" />
-                        {att.attendanceDate}
-                      </span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                          att.status === "present"
-                            ? "bg-brand-primary text-brand-on-primary"
-                            : att.status === "absent"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-white text-ink-primary"
+                <div>
+                  {/* FEES SUMMARY STRIP */}
+                  <div className="grid grid-cols-1 gap-px border-b border-ink-primary/10 bg-ink-primary/10 sm:grid-cols-3">
+                    <div className="bg-white px-5 py-4">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Total Course Fee
+                      </p>
+                      <p className="tabular-nums mt-1 text-2xl font-bold text-ink-primary">
+                        ₹{totalCourseFee.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="bg-white px-5 py-4">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Total Paid
+                      </p>
+                      <p className="tabular-nums mt-1 text-2xl font-bold text-emerald-700">
+                        ₹{totalPaidFee.toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="bg-brand-wash-soft px-5 py-4">
+                      <p className="text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                        Balance Due
+                      </p>
+                      <p
+                        className={`tabular-nums mt-1 text-2xl font-bold ${
+                          totalBalance > 0 ? "text-red-700" : "text-emerald-700"
                         }`}
                       >
-                        {att.status}
-                      </span>
+                        {totalBalance > 0
+                          ? `₹${totalBalance.toLocaleString("en-IN")}`
+                          : "All Paid"}
+                      </p>
                     </div>
-                  ))}
+                  </div>
+
+                  {summary.enrollments.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-ink-muted">
+                      No fee records linked to <strong>{initialUser.email}</strong> yet.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-ink-primary/10">
+                      {summary.enrollments.map((enr) => {
+                        const batch = (data?.batches ?? []).find((b) => b.id === enr.batchId);
+                        const totalFee = enr.feeTotalInr ?? 0;
+                        const paidFee = enr.feePaidInr ?? 0;
+                        const balance = Math.max(0, totalFee - paidFee);
+                        const paidPct =
+                          totalFee > 0 ? Math.min(100, Math.round((paidFee / totalFee) * 100)) : 100;
+
+                        return (
+                          <div key={enr.id} className="space-y-3 px-4 py-4 sm:px-6 sm:py-5">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <p className="text-[11px] font-bold text-brand-text uppercase tabular-nums">
+                                  {enr.referenceCode} · {enr.paymentMode || "Pending"}
+                                  {enr.admissionDate ? ` · Joined ${enr.admissionDate}` : ""}
+                                </p>
+                                <h3 className="mt-0.5 text-base font-bold text-ink-primary">
+                                  {batch ? batch.name : enr.preferredSlot}
+                                </h3>
+                                {batch && (
+                                  <p className="text-xs text-ink-muted">
+                                    {batch.batchCode} · {batch.slotLabel}
+                                    {batch.slotTimeRange ? ` (${batch.slotTimeRange})` : ""} ·{" "}
+                                    {batch.instructorName}
+                                  </p>
+                                )}
+                              </div>
+                              <span
+                                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
+                                  balance === 0
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-red-50 text-red-700"
+                                }`}
+                              >
+                                {balance === 0
+                                  ? "Paid in Full"
+                                  : `Due ₹${balance.toLocaleString("en-IN")}`}
+                              </span>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-ink-muted tabular-nums">
+                                  Paid{" "}
+                                  <strong className="text-ink-primary">
+                                    ₹{paidFee.toLocaleString("en-IN")}
+                                  </strong>{" "}
+                                  of ₹{totalFee.toLocaleString("en-IN")}
+                                </span>
+                                <span className="font-semibold text-brand-text tabular-nums">
+                                  {paidPct}%
+                                </span>
+                              </div>
+                              <div className="h-2 overflow-hidden rounded-full bg-brand-canvas">
+                                <div
+                                  className={`h-full rounded-full transition-all ${
+                                    balance === 0 ? "bg-emerald-600" : "bg-brand-primary"
+                                  }`}
+                                  style={{ width: `${paidPct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          </div>
-        ) : section === "syllabus" ? (
-          <div className="space-y-6">
+          );
+        })() : section === "syllabus" ? (
+          <div className="space-y-4 sm:space-y-6">
             {summary.enrollments.length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
+              <div className="rounded-none border-y border-ink-primary/10 bg-white p-6 text-sm text-ink-muted sm:rounded-2xl sm:border">
                 No enrollments matched <strong>{initialUser.email}</strong> yet.
               </div>
             ) : (
@@ -1148,63 +1634,141 @@ export function PortalClient({
                 const courseModules = summary.modules.filter(
                   (m) => m.courseId === enr.courseId
                 );
+                const approvedCount = courseModules.filter((m) => {
+                  const prog = summary.progress.find(
+                    (p) => p.enrollmentId === enr.id && p.moduleId === m.id
+                  );
+                  return prog?.status === "approved";
+                }).length;
+                const progressPct =
+                  courseModules.length > 0
+                    ? Math.round((approvedCount / courseModules.length) * 100)
+                    : 0;
+
                 return (
                   <div
                     key={enr.id}
-                    className="rounded-2xl border border-ink-primary/10 bg-white p-6"
+                    className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white sm:rounded-2xl sm:border sm:shadow-xs"
                   >
-                    <div className="border-b border-ink-primary/10 pb-4">
-                      <p className="tabular-nums text-xs font-bold text-brand-text uppercase">
-                        {enr.referenceCode} · {enr.learningMode} · {enr.status}
-                      </p>
-                      <h2 className="font-display mt-1 text-2xl font-bold text-ink-primary uppercase">
-                        {course?.title || "Free Trial Consultation"}
-                      </h2>
+                    <div className="flex flex-col gap-3 border-b border-ink-primary/10 bg-brand-wash-soft/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                      <div>
+                        <p className="tabular-nums text-[11px] font-bold tracking-wider text-brand-text uppercase">
+                          {enr.referenceCode} · {enr.learningMode}
+                        </p>
+                        <h2 className="font-display mt-0.5 text-xl font-bold text-ink-primary sm:text-2xl">
+                          {course?.title || "Free Trial Consultation"}
+                        </h2>
+                      </div>
+                      {courseModules.length > 0 && (
+                        <div className="w-full sm:w-52">
+                          <div className="flex items-center justify-between text-xs font-semibold">
+                            <span className="text-ink-muted">
+                              {approvedCount} of {courseModules.length} approved
+                            </span>
+                            <span className="text-brand-deep tabular-nums">{progressPct}%</span>
+                          </div>
+                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white ring-1 ring-ink-primary/10">
+                            <div
+                              className="h-full rounded-full bg-brand-primary transition-all"
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {courseModules.length > 0 && (
-                      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {courseModules.length === 0 ? (
+                      <div className="p-6 text-xs text-ink-muted">
+                        Modules for this track will appear here once published by your instructor.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-ink-primary/10">
                         {courseModules.map((mod) => {
                           const prog = summary.progress.find(
                             (p) => p.enrollmentId === enr.id && p.moduleId === mod.id
                           );
                           const status = prog?.status ?? "not_started";
+                          const badgeClass =
+                            status === "approved"
+                              ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80"
+                              : status === "submitted"
+                              ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200/80"
+                              : status === "needs_revision"
+                              ? "bg-red-50 text-red-700 ring-1 ring-red-200/80"
+                              : "bg-brand-canvas text-ink-muted";
+                          const numClass =
+                            status === "approved"
+                              ? "bg-emerald-600 text-white"
+                              : status === "submitted"
+                              ? "bg-amber-500 text-white"
+                              : status === "needs_revision"
+                              ? "bg-red-600 text-white"
+                              : "bg-brand-wash text-brand-deep";
+
                           return (
                             <div
                               key={mod.id}
-                              className="flex flex-col justify-between rounded-2xl bg-brand-canvas p-4"
+                              className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6"
                             >
-                              <div>
-                                <div className="flex items-center justify-between text-xs font-bold">
-                                  <span className="text-brand-text">
-                                    Module {mod.moduleOrder}
-                                  </span>
-                                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] uppercase text-ink-primary">
-                                    {status.replace("_", " ")}
-                                  </span>
-                                </div>
-                                <h3 className="mt-1.5 text-sm font-bold text-ink-primary">
-                                  {mod.title}
-                                </h3>
-                                <p className="mt-1 text-xs text-ink-muted">{mod.description}</p>
-                                {prog?.instructorFeedback && (
-                                  <p className="mt-2 rounded-xl bg-white p-2.5 text-xs text-ink-primary">
-                                    <strong>Instructor:</strong> {prog.instructorFeedback}
+                              <div className="flex min-w-0 items-start gap-3">
+                                <span
+                                  className={`tabular-nums mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${numClass}`}
+                                >
+                                  M{mod.moduleOrder}
+                                </span>
+                                <div className="min-w-0 space-y-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h3 className="text-sm font-bold text-ink-primary">
+                                      {mod.title}
+                                    </h3>
+                                    <span className="rounded bg-brand-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted tabular-nums">
+                                      {mod.stitchCount} stitches
+                                    </span>
+                                  </div>
+                                  <p className="text-xs leading-relaxed text-ink-muted">
+                                    {mod.description}
                                   </p>
-                                )}
+                                  {mod.youtubeTutorialUrl && (
+                                    <a
+                                      href={mod.youtubeTutorialUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 pt-0.5 text-xs font-semibold text-brand-text hover:underline"
+                                    >
+                                      Watch Tutorial
+                                      <ArrowUpRight className="h-3 w-3" />
+                                    </a>
+                                  )}
+                                  {prog?.instructorFeedback && (
+                                    <div className="mt-2 rounded-lg border border-brand-primary/15 bg-brand-wash-soft px-3 py-2 text-xs text-ink-primary">
+                                      <span className="font-bold text-brand-deep">
+                                        Instructor Note:
+                                      </span>{" "}
+                                      {prog.instructorFeedback}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveSubmission({ enrollmentId: enr.id, mod });
-                                  setSubmissionUrl(prog?.submissionImageUrl ?? "");
-                                  setStudentNotes(prog?.studentNotes ?? "");
-                                }}
-                                className="mt-4 inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
-                              >
-                                <Upload className="h-3.5 w-3.5" />
-                                {prog ? "Update Practice Photo" : "Submit Practice Frame"}
-                              </button>
+
+                              <div className="flex shrink-0 items-center gap-2 pl-11 sm:flex-col sm:items-end sm:pl-0">
+                                <span
+                                  className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase ${badgeClass}`}
+                                >
+                                  {status.replace("_", " ")}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveSubmission({ enrollmentId: enr.id, mod });
+                                    setSubmissionUrl(prog?.submissionImageUrl ?? "");
+                                    setStudentNotes(prog?.studentNotes ?? "");
+                                  }}
+                                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-primary px-3 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                                >
+                                  <Upload className="h-3.5 w-3.5" />
+                                  {prog ? "Update Photo" : "Submit Frame"}
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
@@ -1216,39 +1780,139 @@ export function PortalClient({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {summary.orders.length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted sm:col-span-2">
-                No material orders linked to <strong>{initialUser.email}</strong> yet.
+          <div className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white sm:rounded-2xl sm:border sm:shadow-xs">
+            {/* TOP TAB BAR: CLASS KITS VS STORE ORDERS */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/10 bg-white px-3.5 py-3 sm:px-5">
+              <div
+                role="tablist"
+                aria-label="Class kits and store orders"
+                className="inline-flex items-center gap-1 rounded-lg border border-ink-primary/10 bg-brand-canvas/60 p-0.5"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={ordersTab === "kits"}
+                  onClick={() => setOrdersTab("kits")}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition ${
+                    ordersTab === "kits"
+                      ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                      : "font-medium text-ink-muted hover:text-ink-primary"
+                  }`}
+                >
+                  <span>Class Kits</span>
+                  <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] leading-none font-semibold text-brand-text tabular-nums">
+                    {summary.kitDispatches.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={ordersTab === "orders"}
+                  onClick={() => setOrdersTab("orders")}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition ${
+                    ordersTab === "orders"
+                      ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                      : "font-medium text-ink-muted hover:text-ink-primary"
+                  }`}
+                >
+                  <span>Store Orders</span>
+                  <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] leading-none font-semibold text-brand-text tabular-nums">
+                    {summary.orders.length}
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-3 text-xs font-semibold">
+                {ordersTab === "orders" && (
+                  <Link href="/track" className="text-brand-text hover:underline">
+                    Track Order ID →
+                  </Link>
+                )}
+                <Link href="/#materials" className="text-ink-muted hover:text-ink-primary">
+                  Shop Store →
+                </Link>
+              </div>
+            </div>
+
+            {ordersTab === "kits" ? (
+              summary.kitDispatches.length === 0 ? (
+                <div className="p-8 text-center text-xs text-ink-muted">
+                  No included class material kits have been dispatched to your enrollment yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-ink-primary/10">
+                  {summary.kitDispatches.map((kd) => (
+                    <div key={kd.id} className="space-y-2 px-4 py-4 sm:px-6">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-brand-text uppercase tabular-nums">
+                            {kd.dispatchCode} ·{" "}
+                            {kd.deliveryMode === "studio_handover"
+                              ? "Studio Handover"
+                              : "Courier Dispatch"}
+                          </p>
+                          <p className="mt-0.5 text-sm font-bold text-ink-primary">{kd.kitTitle}</p>
+                          {kd.kitNotes && (
+                            <p className="mt-0.5 text-xs text-ink-muted">{kd.kitNotes}</p>
+                          )}
+                        </div>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-wash px-3 py-1 text-xs font-semibold text-brand-deep uppercase">
+                          <Package className="h-3.5 w-3.5" />
+                          {kd.dispatchStatus.replace("_", " ")}
+                        </span>
+                      </div>
+                      {kd.trackingNumber && (
+                        <p className="rounded-lg bg-brand-canvas px-3 py-2 text-xs text-ink-primary">
+                          <strong>{kd.courierPartner || "Courier"} Tracking:</strong>{" "}
+                          <span className="font-mono font-bold">{kd.trackingNumber}</span>
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : summary.orders.length === 0 ? (
+              <div className="p-8 text-center text-xs text-ink-muted">
+                No personal store orders linked to <strong>{initialUser.email}</strong> yet.
               </div>
             ) : (
-              summary.orders.map((ord) => (
-                <div
-                  key={ord.id}
-                  className="rounded-2xl border border-ink-primary/10 bg-white p-5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="tabular-nums text-xs font-bold text-brand-text">
-                      {ord.orderCode}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-wash px-3 py-1 text-xs font-semibold text-brand-text uppercase">
-                      <Package className="h-3.5 w-3.5" />
-                      {ord.courierStatus}
-                    </span>
+              <div className="divide-y divide-ink-primary/10">
+                {summary.orders.map((ord) => (
+                  <div key={ord.id} className="space-y-2.5 px-4 py-4 sm:px-6">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="tabular-nums text-xs font-bold text-brand-text uppercase">
+                          {ord.orderCode}
+                        </p>
+                        <p className="tabular-nums mt-0.5 text-base font-bold text-ink-primary">
+                          ₹{ord.totalInr.toLocaleString("en-IN")}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {ord.items.map((it) => `${it.materialName} ×${it.quantity}`).join(", ")}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-wash px-3 py-1 text-xs font-semibold text-brand-deep uppercase">
+                          <Package className="h-3.5 w-3.5" />
+                          {ord.courierStatus}
+                        </span>
+                        <Link
+                          href={`/track?code=${encodeURIComponent(ord.orderCode)}`}
+                          className="inline-flex h-8 items-center rounded-lg border border-ink-primary/15 px-3 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+                        >
+                          Track
+                        </Link>
+                      </div>
+                    </div>
+                    {ord.trackingNumber && (
+                      <p className="rounded-lg bg-brand-canvas px-3 py-2 text-xs text-ink-primary">
+                        <strong>{ord.courierPartner || "Courier"} Tracking:</strong>{" "}
+                        <span className="font-mono font-bold">{ord.trackingNumber}</span>
+                      </p>
+                    )}
                   </div>
-                  <p className="tabular-nums mt-2 text-lg font-bold text-ink-primary">
-                    ₹{ord.totalInr.toLocaleString("en-IN")}
-                  </p>
-                  <p className="mt-1 text-xs text-ink-muted">
-                    {ord.items.map((it) => `${it.materialName} ×${it.quantity}`).join(", ")}
-                  </p>
-                  {ord.trackingNumber && (
-                    <p className="tabular-nums mt-2 text-xs font-semibold text-brand-text">
-                      Tracking ID: {ord.trackingNumber}
-                    </p>
-                  )}
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </div>
         )}
@@ -1263,17 +1927,16 @@ export function PortalClient({
           const Icon = item.icon;
           const active = section === item.id;
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
-              onClick={() => setSection(item.id)}
+              href={item.href}
               className={`flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-semibold ${
                 active ? "text-brand-text" : "text-ink-muted"
               }`}
             >
               <Icon className="h-4 w-4" />
               <span>{item.mobileLabel}</span>
-            </button>
+            </Link>
           );
         })}
         <Link
@@ -1455,6 +2118,7 @@ function StudentStageColumn({
   count,
   emptyText,
   items,
+  tone = "neutral",
   done = false,
   onAction,
 }: {
@@ -1466,6 +2130,7 @@ function StudentStageColumn({
     mod: CurriculumModule;
     prog?: StudentProgressRow;
   }>;
+  tone?: "neutral" | "amber" | "red" | "emerald";
   done?: boolean;
   onAction: (item: {
     enrollment: Enrollment;
@@ -1473,42 +2138,56 @@ function StudentStageColumn({
     prog?: StudentProgressRow;
   }) => void;
 }) {
+  const dotClass =
+    tone === "emerald"
+      ? "bg-emerald-500"
+      : tone === "amber"
+      ? "bg-amber-500"
+      : tone === "red"
+      ? "bg-red-500"
+      : "bg-ink-muted/40";
+
   return (
-    <div className="min-w-0 rounded-2xl border border-ink-primary/10 bg-white p-4">
-      <div className="flex items-center justify-between pb-3">
-        <h3 className="text-sm font-bold text-ink-primary">{title}</h3>
-        <span className="tabular-nums rounded-full bg-brand-canvas px-2.5 py-0.5 text-xs font-bold text-brand-text">
+    <div className="min-w-0 rounded-none border-y border-ink-primary/12 bg-white shadow-2xs sm:rounded-2xl sm:border">
+      <div className="flex items-center justify-between border-b border-ink-primary/10 px-4 py-3">
+        <span className="flex items-center gap-2 text-xs font-bold tracking-wider text-ink-primary uppercase">
+          <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+          {title}
+        </span>
+        <span className="tabular-nums rounded-md bg-brand-canvas px-2 py-0.5 text-[11px] font-bold text-ink-primary">
           {count}
         </span>
       </div>
-      {items.length === 0 ? (
-        <p className="py-6 text-center text-xs text-ink-muted">{emptyText}</p>
-      ) : (
-        <div className="space-y-2.5">
-          {items.map((slot) => (
-            <button
-              key={`${slot.enrollment.id}-${slot.mod.id}`}
-              type="button"
-              onClick={() => onAction(slot)}
-              className="flex w-full items-center justify-between gap-2.5 rounded-xl bg-brand-canvas p-2.5 text-left hover:bg-brand-wash"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="tabular-nums inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-[10px] font-bold text-brand-on-primary">
-                  M{slot.mod.moduleOrder}
-                </span>
-                <p className="truncate text-xs font-semibold text-ink-primary">
-                  {slot.mod.title}
-                </p>
-              </div>
-              {done ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-text" />
-              ) : (
-                <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="p-3">
+        {items.length === 0 ? (
+          <p className="py-6 text-center text-xs text-ink-muted">{emptyText}</p>
+        ) : (
+          <div className="space-y-2">
+            {items.map((slot) => (
+              <button
+                key={`${slot.enrollment.id}-${slot.mod.id}`}
+                type="button"
+                onClick={() => onAction(slot)}
+                className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-ink-primary/10 bg-brand-canvas/40 p-2.5 text-left transition hover:border-brand-primary/30 hover:bg-brand-wash/40"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="tabular-nums inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-wash text-[10px] font-bold text-brand-deep">
+                    M{slot.mod.moduleOrder}
+                  </span>
+                  <p className="truncate text-xs font-semibold text-ink-primary">
+                    {slot.mod.title}
+                  </p>
+                </div>
+                {done ? (
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                ) : (
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -5,7 +5,9 @@ import {
   attendanceAuditLogs,
   courses,
   enrollments,
+  materials,
   studentAttendance,
+  studentKitDispatches,
   studioBatches,
   studioSlots,
 } from "@/db/schema";
@@ -48,6 +50,8 @@ export async function GET(
     unassignedEnrollments,
     courseRows,
     slotRows,
+    kitDispatchRows,
+    materialRows,
   ] = await Promise.all([
     db
       .select()
@@ -71,6 +75,12 @@ export async function GET(
       .orderBy(desc(enrollments.createdAt)),
     db.select().from(courses).orderBy(asc(courses.id)),
     db.select().from(studioSlots).orderBy(asc(studioSlots.sortOrder), asc(studioSlots.id)),
+    db
+      .select()
+      .from(studentKitDispatches)
+      .where(eq(studentKitDispatches.batchId, batchId))
+      .orderBy(desc(studentKitDispatches.createdAt)),
+    db.select().from(materials).orderBy(asc(materials.id)),
   ]);
 
   const course = batch.courseId ? courseRows.find((c) => c.id === batch.courseId) : undefined;
@@ -95,6 +105,8 @@ export async function GET(
     unassignedEnrollments,
     courses: courseRows,
     slots: slotRows,
+    kitDispatches: kitDispatchRows,
+    materials: materialRows,
   });
 }
 

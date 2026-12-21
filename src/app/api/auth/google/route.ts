@@ -11,10 +11,13 @@ export async function GET(request: Request) {
     );
   }
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  const reqUrl = new URL(request.url);
+  const rawIntent = reqUrl.searchParams.get("intent");
+  const intent = rawIntent === "shop" ? "shop" : "portal";
+  const origin = process.env.NEXT_PUBLIC_APP_URL || reqUrl.origin;
   const redirectUri = `${origin.replace(/\/$/, "")}/api/auth/google/callback`;
   const state = crypto.randomBytes(24).toString("hex");
-  await setOAuthStateCookie(state);
+  await setOAuthStateCookie(state, intent);
 
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   authUrl.searchParams.set("client_id", clientId);

@@ -179,9 +179,9 @@ export function TeamManagementView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       {/* Super Admin Badge Card */}
-      <div className="rounded-2xl bg-brand-deep p-6 text-white">
+      <div className="rounded-none bg-brand-deep px-4 py-5 text-white sm:rounded-2xl sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="flex items-center gap-1.5 text-xs font-bold text-brand-on-dark uppercase">
@@ -205,11 +205,11 @@ export function TeamManagementView({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-3 sm:gap-6 lg:grid-cols-12">
         {/* Left: Add / Invite Admin Directly */}
         <form
           onSubmit={handleInvite}
-          className="space-y-4 self-start rounded-2xl border border-ink-primary/10 bg-white p-6 lg:col-span-5"
+          className="space-y-4 self-start rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6 lg:col-span-5"
         >
           <div>
             <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
@@ -294,9 +294,9 @@ export function TeamManagementView({
         </form>
 
         {/* Right: Pending Requests + Approved Admins */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="space-y-3 sm:space-y-6 lg:col-span-7">
           {/* Pending Requests */}
-          <div className="rounded-2xl border border-ink-primary/10 bg-white p-6">
+          <div className="rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6">
             <div className="flex items-center justify-between border-b border-ink-primary/10 pb-3">
               <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
                 Pending Admin Requests ({pendingRequests.length})
@@ -348,7 +348,7 @@ export function TeamManagementView({
           </div>
 
           {/* Approved Admins */}
-          <div className="rounded-2xl border border-ink-primary/10 bg-white p-6">
+          <div className="rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6">
             <div className="flex items-center justify-between border-b border-ink-primary/10 pb-3">
               <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
                 Approved Admins ({approvedAdmins.length})

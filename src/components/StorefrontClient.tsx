@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -85,6 +85,14 @@ export function StorefrontClient({
   const [portfolioFilter, setPortfolioFilter] = useState<string>("All");
   const [materialFilter, setMaterialFilter] = useState<string>("All");
   const [materialSearch, setMaterialSearch] = useState("");
+  const deferredMaterialSearch = useDeferredValue(materialSearch);
+  const materialSearchIndex = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of materials) {
+      map.set(item.id, `${item.name} ${item.category} ${item.description}`.toLowerCase());
+    }
+    return map;
+  }, [materials]);
   const [expandedCourseId, setExpandedCourseId] = useState<number | null>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [lightboxItem, setLightboxItem] = useState<PortfolioItem | null>(null);
@@ -148,14 +156,14 @@ export function StorefrontClient({
   }, [portfolio, portfolioFilter]);
 
   const filteredMaterials = useMemo(() => {
+    const q = deferredMaterialSearch.trim().toLowerCase();
     return materials.filter((item) => {
       const matchesCategory =
         materialFilter === "All" || item.category === materialFilter;
-      const q = materialSearch.trim().toLowerCase();
-      const matchesQuery = !q || item.name.toLowerCase().includes(q);
+      const matchesQuery = !q || (materialSearchIndex.get(item.id) ?? "").includes(q);
       return matchesCategory && matchesQuery;
     });
-  }, [materials, materialFilter, materialSearch]);
+  }, [materials, materialFilter, deferredMaterialSearch, materialSearchIndex]);
 
   const featuredKit = materials[0] ?? null;
   const secondaryKit = materials[3] ?? materials[1] ?? null;

@@ -745,6 +745,9 @@ export function ModuleFormModal({
   const [title, setTitle] = useState(moduleItem?.title ?? "");
   const [stitchCount, setStitchCount] = useState(moduleItem?.stitchCount ?? 6);
   const [description, setDescription] = useState(moduleItem?.description ?? "");
+  const [youtubeTutorialUrl, setYoutubeTutorialUrl] = useState(
+    moduleItem?.youtubeTutorialUrl ?? ""
+  );
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -756,6 +759,7 @@ export function ModuleFormModal({
         title,
         stitchCount: Number(stitchCount),
         description,
+        youtubeTutorialUrl: youtubeTutorialUrl.trim() || null,
       };
       const url = moduleItem
         ? `/api/admin/modules/${moduleItem.id}`
@@ -825,6 +829,18 @@ export function ModuleFormModal({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="w-full rounded-xl border border-ink-primary/15 p-3 text-xs"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-ink-primary">
+            Tutorial Video URL <span className="font-normal text-ink-muted">(optional)</span>
+          </label>
+          <input
+            type="url"
+            placeholder="https://www.youtube.com/watch?v=..."
+            value={youtubeTutorialUrl}
+            onChange={(e) => setYoutubeTutorialUrl(e.target.value)}
+            className="h-10 w-full rounded-xl border border-ink-primary/15 px-3 text-xs"
           />
         </div>
         <div className="flex gap-2 pt-2">

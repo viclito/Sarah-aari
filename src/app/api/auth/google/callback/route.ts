@@ -3,6 +3,7 @@ import { eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import {
+  consumeOAuthIntentCookie,
   consumeOAuthStateCookie,
   isApprovedAdminUser,
   isSuperAdminEmail,
@@ -22,8 +23,10 @@ export async function GET(request: Request) {
   }
 
   const validState = await consumeOAuthStateCookie(state);
+  const intent = await consumeOAuthIntentCookie();
+  const failTarget = intent === "shop" ? "/account" : "/portal";
   if (!validState) {
-    return NextResponse.redirect(`${origin}/portal?authError=invalid_state`);
+    return NextResponse.redirect(`${origin}${failTarget}?authError=invalid_state`);
   }
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -89,7 +92,8 @@ export async function GET(request: Request) {
           email: normalizedEmail,
           fullName: profile.name || normalizedEmail.split("@")[0],
           avatarUrl: profile.picture ?? null,
-          role: isSuper ? "super_admin" : "student",
+          emailVerified: true,
+          role: isSuper ? "super_admin" : intent === "shop" ? "customer" : "student",
           adminStatus: isSuper ? "approved" : "none",
           adminRoleName: isSuper ? "Super Admin" : null,
           adminPermissions: isSuper ? [...ALL_ADMIN_PERMISSIONS, "team"] : [],
@@ -103,6 +107,7 @@ export async function GET(request: Request) {
           googleSub: profile.sub,
           fullName: profile.name || userRecord.fullName,
           avatarUrl: profile.picture ?? userRecord.avatarUrl,
+          emailVerified: true,
           role: "super_admin",
           adminStatus: "approved",
           adminRoleName: "Super Admin",
@@ -112,13 +117,19 @@ export async function GET(request: Request) {
         .returning();
       userRecord = updated;
     } else {
-      const nextRole = userRecord.role === "super_admin" ? "student" : userRecord.role;
+      const nextRole =
+        userRecord.role === "super_admin"
+          ? intent === "shop"
+            ? "customer"
+            : "student"
+          : userRecord.role;
       const [updated] = await db
         .update(users)
         .set({
           googleSub: profile.sub,
           fullName: profile.name || userRecord.fullName,
           avatarUrl: profile.picture ?? userRecord.avatarUrl,
+          emailVerified: true,
           role: nextRole,
         })
         .where(eq(users.id, userRecord.id))
@@ -127,7 +138,11 @@ export async function GET(request: Request) {
     }
 
     await setSessionCookie(userRecord.id, userRecord.role);
-    const destination = isApprovedAdminUser(userRecord) ? "/admin" : "/portal";
+    const destination = isApprovedAdminUser(userRecord)
+      ? "/admin"
+      : intent === "shop"
+      ? "/account"
+      : "/portal";
     return NextResponse.redirect(`${origin}${destination}`);
   } catch (err) {
     console.error("Google OAuth callback error:", err);

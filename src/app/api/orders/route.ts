@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { materials, orderItems, orders } from "@/db/schema";
+import { materials, orderItems, orders, users } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { sendStudioNotificationEmail } from "@/lib/email";
 import { createOrderSchema } from "@/lib/validation";
@@ -127,6 +127,17 @@ export async function POST(request: Request) {
         unitPriceInr: line.unitPriceInr,
       }))
     );
+
+    if (sessionUser) {
+      await db
+        .update(users)
+        .set({
+          phone: sessionUser.phone || data.whatsappPhone,
+          shippingAddress: sessionUser.shippingAddress || data.shippingAddress,
+          pincode: sessionUser.pincode || data.pincode,
+        })
+        .where(eq(users.id, sessionUser.id));
+    }
 
     const itemsSummary = lineItems
       .map((item) => `${item.materialName} x${item.quantity}`)

@@ -28,7 +28,9 @@ export async function PATCH(
     .update(orders)
     .set({
       courierStatus: parsed.data.courierStatus,
-      trackingNumber: parsed.data.trackingNumber || null,
+      courierPartner: parsed.data.courierPartner !== undefined ? parsed.data.courierPartner || null : undefined,
+      trackingNumber: parsed.data.trackingNumber !== undefined ? parsed.data.trackingNumber || null : undefined,
+      trackingUrl: parsed.data.trackingUrl !== undefined ? parsed.data.trackingUrl || null : undefined,
     })
     .where(eq(orders.id, orderId))
     .returning();

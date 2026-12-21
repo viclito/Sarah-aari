@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, MessageCircle, Minus, Plus, Trash2, Truck, X } from "lucide-react";
 import type { Material } from "@/db/schema";
 
@@ -173,14 +174,22 @@ export function CartDrawer({
               </p>
             </div>
             <div className="flex flex-col gap-2.5">
+              <Link
+                href={`/track?code=${encodeURIComponent(orderReceipt.orderCode)}`}
+                onClick={handleClose}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+              >
+                <Truck className="h-4 w-4" />
+                Track Order Status
+              </Link>
               <a
                 href={orderReceipt.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand-primary text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-brand-primary/30 bg-brand-wash-soft text-xs font-semibold text-brand-deep transition hover:bg-brand-wash"
               >
                 <MessageCircle className="h-4 w-4" />
-                Confirm on WhatsApp
+                Confirm UPI on WhatsApp
               </a>
               <button
                 type="button"
@@ -307,9 +316,20 @@ export function CartDrawer({
               className="flex min-w-0 flex-col justify-between p-4 sm:p-6 md:col-span-6"
             >
               <div className="min-w-0 space-y-3">
-                <p className="text-xs font-bold text-ink-primary uppercase">
-                  Delivery Address
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-ink-primary uppercase">
+                    Delivery Address
+                  </p>
+                  {!defaultEmail && (
+                    <Link
+                      href="/account"
+                      onClick={handleClose}
+                      className="text-[11px] font-semibold text-brand-text hover:underline"
+                    >
+                      Have a Buyer Account? Sign In
+                    </Link>
+                  )}
+                </div>
                 <input
                   required
                   value={customerName}

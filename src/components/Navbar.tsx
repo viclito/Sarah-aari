@@ -9,7 +9,7 @@ export interface NavbarUser {
   id: number;
   email: string;
   fullName: string;
-  role: "student" | "admin" | "super_admin";
+  role: "customer" | "student" | "admin" | "super_admin";
   adminStatus?: "none" | "pending" | "approved" | "rejected";
   adminRoleName?: string | null;
   adminPermissions?: string[];
@@ -31,15 +31,16 @@ export function Navbar({ user, cartCount = 0, onOpenCart, onOpenTrial }: NavbarP
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isAdmin = isNavbarAdmin(user);
-  const portalHref = isAdmin ? "/admin" : "/portal";
-  const portalLabel = isAdmin ? "Admin" : "Portal";
+  const isCustomer = Boolean(user && !isAdmin && user.role === "customer");
+  const portalHref = isAdmin ? "/admin" : isCustomer ? "/account" : "/portal";
+  const portalLabel = isAdmin ? "Admin" : isCustomer ? "My Orders" : "Portal";
 
   return (
     <header className="sticky top-0 z-30 border-b border-ink-primary/10 bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-1.5 px-2.5 sm:h-16 sm:gap-4 sm:px-6">
         <BrandLogo compactOnMobile />
 
-        <nav className="hidden items-center gap-6 text-sm font-semibold text-ink-muted lg:flex xl:gap-7">
+        <nav className="hidden items-center gap-5 text-sm font-semibold text-ink-muted lg:flex xl:gap-6">
           <Link href="/#portfolio" className="whitespace-nowrap hover:text-ink-primary">
             Portfolio
           </Link>
@@ -51,6 +52,9 @@ export function Navbar({ user, cartCount = 0, onOpenCart, onOpenTrial }: NavbarP
           </Link>
           <Link href="/#tutorials" className="whitespace-nowrap hover:text-ink-primary">
             Tutorials
+          </Link>
+          <Link href="/track" className="whitespace-nowrap hover:text-ink-primary">
+            Track Order
           </Link>
           <Link href={portalHref} className="whitespace-nowrap text-brand-text hover:text-ink-primary">
             {portalLabel}
@@ -132,6 +136,20 @@ export function Navbar({ user, cartCount = 0, onOpenCart, onOpenTrial }: NavbarP
               className="rounded-xl bg-brand-wash-soft px-3.5 py-2.5"
             >
               Tutorials
+            </Link>
+            <Link
+              href="/track"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl bg-brand-wash-soft px-3.5 py-2.5"
+            >
+              Track Order
+            </Link>
+            <Link
+              href="/account"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl bg-brand-wash-soft px-3.5 py-2.5"
+            >
+              Buyer Account
             </Link>
             <Link
               href={portalHref}

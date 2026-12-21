@@ -23,13 +23,6 @@ export function FestivalCornerArt({
 function ChristmasDecor() {
   return (
     <>
-      <div
-        className="fixed inset-x-0 top-14 z-20 h-2 opacity-80 sm:top-16"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(224,242,254,0.35) 60%, rgba(255,255,255,0) 100%)",
-        }}
-      />
       <div className="fixed bottom-0 left-1 z-20 hidden items-end gap-0.5 opacity-90 xl:left-3 xl:flex">
         <ChristmasTreeSvg className="h-28 w-20 sm:h-36 sm:w-28 lg:h-40 lg:w-30" lightsOffset={0} />
         <ChristmasTreeSvg

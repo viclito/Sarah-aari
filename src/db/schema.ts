@@ -27,8 +27,12 @@ export const users = pgTable(
     fullName: text("full_name").notNull(),
     avatarUrl: text("avatar_url"),
     phone: text("phone"),
+    shippingAddress: text("shipping_address"),
+    pincode: text("pincode"),
+    passwordHash: text("password_hash"),
+    emailVerified: boolean("email_verified").notNull().default(false),
     role: text("role")
-      .$type<"student" | "admin" | "super_admin">()
+      .$type<"customer" | "student" | "admin" | "super_admin">()
       .notNull()
       .default("student"),
     adminStatus: text("admin_status")
@@ -266,7 +270,9 @@ export const orders = pgTable(
       .$type<"pending" | "packed" | "shipped" | "delivered">()
       .notNull()
       .default("pending"),
+    courierPartner: text("courier_partner"),
     trackingNumber: text("tracking_number"),
+    trackingUrl: text("tracking_url"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
@@ -342,6 +348,65 @@ export const studioSettings = pgTable("studio_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const emailVerifications = pgTable(
+  "email_verifications",
+  {
+    id: serial("id").primaryKey(),
+    email: text("email").notNull(),
+    purpose: text("purpose").$type<"customer_signup">().notNull().default("customer_signup"),
+    otpHash: text("otp_hash").notNull(),
+    fullName: text("full_name").notNull(),
+    phone: text("phone"),
+    passwordHash: text("password_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("email_verifications_lookup_idx").on(t.email, t.purpose)]
+);
+
+export const studentKitDispatches = pgTable(
+  "student_kit_dispatches",
+  {
+    id: serial("id").primaryKey(),
+    dispatchCode: text("dispatch_code").notNull(),
+    enrollmentId: integer("enrollment_id")
+      .notNull()
+      .references(() => enrollments.id, { onDelete: "cascade" }),
+    batchId: integer("batch_id").references(() => studioBatches.id, { onDelete: "set null" }),
+    materialId: integer("material_id").references(() => materials.id, { onDelete: "set null" }),
+    kitTitle: text("kit_title").notNull(),
+    kitNotes: text("kit_notes"),
+    deliveryMode: text("delivery_mode")
+      .$type<"studio_handover" | "courier">()
+      .notNull()
+      .default("studio_handover"),
+    recipientName: text("recipient_name").notNull(),
+    whatsappPhone: text("whatsapp_phone").notNull(),
+    shippingAddress: text("shipping_address"),
+    pincode: text("pincode"),
+    dispatchStatus: text("dispatch_status")
+      .$type<"pending" | "packed" | "handed_over" | "shipped" | "delivered">()
+      .notNull()
+      .default("pending"),
+    courierPartner: text("courier_partner"),
+    trackingNumber: text("tracking_number"),
+    trackingUrl: text("tracking_url"),
+    stockDeducted: boolean("stock_deducted").notNull().default(false),
+    dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    updatedByName: text("updated_by_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("student_kit_dispatches_code_idx").on(t.dispatchCode),
+    index("student_kit_dispatches_enrollment_idx").on(t.enrollmentId),
+    index("student_kit_dispatches_batch_idx").on(t.batchId),
+  ]
+);
+
 export type User = typeof users.$inferSelect;
 export type Course = typeof courses.$inferSelect;
 export type CurriculumModule = typeof curriculumModules.$inferSelect;
@@ -356,3 +421,5 @@ export type StudioSlot = typeof studioSlots.$inferSelect;
 export type StudioBatch = typeof studioBatches.$inferSelect;
 export type StudentAttendanceRow = typeof studentAttendance.$inferSelect;
 export type AttendanceAuditLogRow = typeof attendanceAuditLogs.$inferSelect;
+export type EmailVerificationRow = typeof emailVerifications.$inferSelect;
+export type StudentKitDispatchRow = typeof studentKitDispatches.$inferSelect;

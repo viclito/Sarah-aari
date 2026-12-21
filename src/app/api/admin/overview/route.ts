@@ -10,6 +10,7 @@ import {
   orders,
   portfolioItems,
   studentAttendance,
+  studentKitDispatches,
   studentProgress,
   studioBatches,
   studioCategories,
@@ -44,6 +45,7 @@ export async function GET() {
     moduleRows,
     progressRows,
     orderRows,
+    kitDispatchRows,
     materialRows,
     portfolioRows,
     categoryRows,
@@ -52,10 +54,10 @@ export async function GET() {
     todayAttendanceRows,
     teamRows,
   ] = await Promise.all([
-    canRegistrations || canBatches || canClasses || canReviews
+    canRegistrations || canBatches || canClasses || canReviews || canOrders
       ? db.select().from(enrollments).orderBy(desc(enrollments.createdAt))
       : Promise.resolve([]),
-    canRegistrations || canBatches || canClasses
+    canRegistrations || canBatches || canClasses || canOrders
       ? db.select().from(courses).orderBy(asc(courses.id))
       : Promise.resolve([]),
     canClasses || canReviews
@@ -70,7 +72,10 @@ export async function GET() {
     canOrders
       ? db.select().from(orders).orderBy(desc(orders.createdAt))
       : Promise.resolve([]),
-    canOrders
+    canOrders || canBatches
+      ? db.select().from(studentKitDispatches).orderBy(desc(studentKitDispatches.createdAt))
+      : Promise.resolve([]),
+    canOrders || canBatches
       ? db.select().from(materials).orderBy(asc(materials.id))
       : Promise.resolve([]),
     canPortfolio
@@ -85,7 +90,7 @@ export async function GET() {
     canRegistrations || canBatches
       ? db.select().from(studioSlots).orderBy(asc(studioSlots.sortOrder), asc(studioSlots.id))
       : Promise.resolve([]),
-    canBatches || canRegistrations
+    canBatches || canRegistrations || canOrders
       ? db.select().from(studioBatches).orderBy(desc(studioBatches.id))
       : Promise.resolve([]),
     canBatches
@@ -109,7 +114,7 @@ export async function GET() {
             createdAt: users.createdAt,
           })
           .from(users)
-          .where(or(ne(users.role, "student"), ne(users.adminStatus, "none")))
+          .where(or(eq(users.role, "super_admin"), eq(users.role, "admin"), ne(users.adminStatus, "none")))
           .orderBy(asc(users.id))
       : Promise.resolve([]),
   ]);
@@ -182,6 +187,21 @@ export async function GET() {
           items: itemRows.filter((item) => item.orderId === ord.id),
         }))
       : [],
+    kitDispatches:
+      canOrders || canBatches
+        ? kitDispatchRows.map((kd) => {
+            const enr = enrollmentMap.get(kd.enrollmentId);
+            const batch = kd.batchId ? batchMap.get(kd.batchId) : undefined;
+            const course = enr?.courseId ? courseMap.get(enr.courseId) : undefined;
+            return {
+              ...kd,
+              enrollmentRef: enr?.referenceCode ?? "",
+              courseTitle: course?.title ?? "Studio Batch",
+              batchName: batch?.name ?? null,
+              batchCode: batch?.batchCode ?? null,
+            };
+          })
+        : [],
     materials: materialRows,
     portfolio: portfolioRows,
     courses: canRegistrations || canBatches || canClasses

@@ -11,6 +11,7 @@ import {
   ChevronRight,
   History,
   MessageCircle,
+  Package,
   Pencil,
   Plus,
   Trash2,
@@ -22,7 +23,9 @@ import type {
   AttendanceAuditLogRow,
   Course,
   Enrollment,
+  Material,
   StudentAttendanceRow,
+  StudentKitDispatchRow,
   StudioBatch,
   StudioSlot,
 } from "@/db/schema";
@@ -42,6 +45,7 @@ import {
 import { ATTENDANCE_CORRECTION_REASONS } from "@/lib/roles";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { ModalShell } from "./AdminModals";
+import { IssueKitModal } from "./IssueKitModal";
 
 type AttendanceStatus = "present" | "absent" | "late" | "excused";
 
@@ -63,6 +67,8 @@ interface BatchDetailPayload {
   unassignedEnrollments: Enrollment[];
   courses: Course[];
   slots: StudioSlot[];
+  kitDispatches?: StudentKitDispatchRow[];
+  materials?: Material[];
 }
 
 function statusShortLabel(status?: string): string {
@@ -111,6 +117,7 @@ export function BatchDetailClient({
   const [editBatchOpen, setEditBatchOpen] = useState(false);
   const [addStudentOpen, setAddStudentOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Enrollment | null>(null);
+  const [issueKitStudent, setIssueKitStudent] = useState<Enrollment | null>(null);
 
   const loadBatch = useCallback(async () => {
     setLoading(true);
@@ -368,7 +375,7 @@ export function BatchDetailClient({
 
   if (!payload) {
     return (
-      <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center">
+      <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-8 text-center sm:rounded-2xl sm:border">
         <p className="text-sm font-semibold text-ink-primary">Batch not found.</p>
         <Link
           href="/admin/batches"
@@ -395,7 +402,7 @@ export function BatchDetailClient({
   return (
     <div className="space-y-3">
       {/* COMPACT BATCH HEADER STRIP */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-brand-deep to-brand-primary px-4 py-2.5 text-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-none bg-gradient-to-r from-brand-deep to-brand-primary px-3.5 py-2.5 text-white shadow-sm sm:rounded-xl sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/admin/batches"
@@ -453,7 +460,7 @@ export function BatchDetailClient({
       </div>
 
       {/* COMPACT TABS & ADD ACTION */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-0">
         <div className="inline-flex flex-wrap gap-1 rounded-xl border border-ink-primary/10 bg-white p-0.5 shadow-2xs">
           <button
             type="button"
@@ -507,8 +514,8 @@ export function BatchDetailClient({
 
       {/* TAB 1: DAILY ATTENDANCE REGISTER */}
       {activeTab === "attendance" && (
-        <div className="overflow-hidden rounded-2xl border border-ink-primary/15 bg-white shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-primary/10 bg-brand-wash-soft px-4 py-2">
+        <div className="overflow-hidden rounded-none border-y border-ink-primary/15 bg-white shadow-xs sm:rounded-2xl sm:border">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-primary/10 bg-brand-wash-soft px-3 py-2 sm:px-4">
             <div className="flex flex-wrap items-baseline gap-2">
               <h3 className="font-display text-sm font-bold text-ink-primary">
                 Daily Checkbox Register
@@ -850,14 +857,14 @@ export function BatchDetailClient({
       {activeTab === "students" && (
         <div className="space-y-3">
           {students.length === 0 ? (
-            <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center text-sm text-ink-muted">
+            <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-8 text-center text-sm text-ink-muted sm:rounded-2xl sm:border sm:p-8">
               No students added to this batch yet. Click <strong>Add Student</strong> to admit a
               new student or assign an existing registration.
             </div>
           ) : (
             <>
               {/* DESKTOP COMPACT TABLE */}
-              <div className="hidden overflow-hidden rounded-2xl border border-ink-primary/15 bg-white shadow-xs md:block">
+              <div className="hidden overflow-hidden rounded-none border-y border-ink-primary/15 bg-white shadow-xs sm:rounded-2xl sm:border md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
@@ -876,6 +883,9 @@ export function BatchDetailClient({
                         const totalFee = stu.feeTotalInr ?? 0;
                         const paidFee = stu.feePaidInr ?? 0;
                         const balance = Math.max(0, totalFee - paidFee);
+                        const latestKit = (payload.kitDispatches ?? []).find(
+                          (k) => k.enrollmentId === stu.id
+                        );
                         return (
                           <tr
                             key={stu.id}
@@ -910,6 +920,15 @@ export function BatchDetailClient({
                               onClick={(e) => e.stopPropagation()}
                             >
                               <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setIssueKitStudent(stu)}
+                                  title={latestKit ? `${latestKit.dispatchCode}: ${latestKit.dispatchStatus}` : "Issue Class Kit"}
+                                  className="inline-flex h-7 items-center gap-1 rounded-full border border-ink-primary/15 bg-white px-2.5 text-[11px] font-semibold text-ink-primary hover:bg-brand-wash"
+                                >
+                                  <Package className="h-3 w-3 text-brand-text" />
+                                  {latestKit ? latestKit.dispatchStatus.replace("_", " ") : "Issue Kit"}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingStudent(stu)}
@@ -950,8 +969,8 @@ export function BatchDetailClient({
                 </div>
               </div>
 
-              {/* MOBILE COMPACT CARDS */}
-              <div className="space-y-2.5 md:hidden">
+              {/* MOBILE COMPACT FULL-WIDTH LIST */}
+              <div className="divide-y divide-ink-primary/10 border-y border-ink-primary/10 bg-white md:hidden">
                 {students.map((stu) => {
                   const stat = studentStats.get(stu.id);
                   const totalFee = stu.feeTotalInr ?? 0;
@@ -960,7 +979,7 @@ export function BatchDetailClient({
                   return (
                     <div
                       key={stu.id}
-                      className="rounded-xl border border-ink-primary/10 bg-white p-3.5"
+                      className="px-3.5 py-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -985,6 +1004,14 @@ export function BatchDetailClient({
                         </div>
                       </div>
                       <div className="mt-3 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIssueKitStudent(stu)}
+                          className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-ink-primary/15 px-3 text-xs font-semibold text-ink-primary"
+                        >
+                          <Package className="h-3 w-3 text-brand-text" />
+                          Kit
+                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingStudent(stu)}
@@ -1025,7 +1052,7 @@ export function BatchDetailClient({
 
       {/* TAB 3: CORRECTION HISTORY AUDIT LOG */}
       {activeTab === "logs" && (
-        <div className="rounded-2xl border border-ink-primary/10 bg-white p-5 sm:p-6">
+        <div className="rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6">
           <h3 className="font-display text-xl font-bold text-ink-primary uppercase">
             Past-Date Attendance Correction Log
           </h3>
@@ -1081,6 +1108,22 @@ export function BatchDetailClient({
             </div>
           )}
         </div>
+      )}
+
+      {issueKitStudent && (
+        <IssueKitModal
+          enrollments={students}
+          fixedStudent={issueKitStudent}
+          materials={payload.materials ?? []}
+          defaultCourseTitle={batch.courseTitle}
+          onClose={() => setIssueKitStudent(null)}
+          onCreated={async (msg) => {
+            setIssueKitStudent(null);
+            onGlobalMessage(msg);
+            await loadBatch();
+          }}
+          onError={(err) => onGlobalError(err)}
+        />
       )}
 
       {/* QUICK MODAL: PAST-DATE CORRECTION REASON */}

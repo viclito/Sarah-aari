@@ -125,7 +125,9 @@ export const adminReviewProgressSchema = z.object({
 
 export const adminUpdateOrderSchema = z.object({
   courierStatus: z.enum(["pending", "packed", "shipped", "delivered"]),
+  courierPartner: z.string().trim().max(80).optional().or(z.literal("")),
   trackingNumber: z.string().trim().max(120).optional().or(z.literal("")),
+  trackingUrl: z.string().trim().max(400).optional().or(z.literal("")),
 });
 
 export const adminCreateMaterialSchema = z.object({
@@ -282,4 +284,56 @@ export const adminBulkAttendanceSchema = z.object({
   status: z.enum(["present", "absent"]).default("present"),
   reasonCategory: z.string().trim().max(120).optional().or(z.literal("")),
   customReason: z.string().trim().max(400).optional().or(z.literal("")),
+});
+
+export const customerSendOtpSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name").max(120),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .transform((v) => v.toLowerCase()),
+  phone: phoneSchema,
+  password: z.string().min(6, "Password must be at least 6 characters").max(100),
+});
+
+export const customerVerifyOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .transform((v) => v.toLowerCase()),
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit verification code sent to your email"),
+});
+
+export const customerLoginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email address")
+    .transform((v) => v.toLowerCase()),
+  password: z.string().min(1, "Password is required").max(100),
+});
+
+export const adminCreateKitDispatchSchema = z.object({
+  enrollmentId: z.number().int().positive(),
+  kitTitle: z.string().trim().min(2, "Kit name is required").max(160),
+  kitNotes: z.string().trim().max(500).optional().or(z.literal("")),
+  deliveryMode: z.enum(["studio_handover", "courier"]).default("studio_handover"),
+  materialId: z.number().int().positive().nullable().optional(),
+  deductStock: z.boolean().default(false),
+  shippingAddress: z.string().trim().max(500).optional().or(z.literal("")),
+  pincode: z.string().trim().max(10).optional().or(z.literal("")),
+});
+
+export const adminUpdateKitDispatchSchema = z.object({
+  dispatchStatus: z.enum(["pending", "packed", "handed_over", "shipped", "delivered"]),
+  deliveryMode: z.enum(["studio_handover", "courier"]).optional(),
+  courierPartner: z.string().trim().max(80).optional().or(z.literal("")),
+  trackingNumber: z.string().trim().max(120).optional().or(z.literal("")),
+  trackingUrl: z.string().trim().max(400).optional().or(z.literal("")),
+  kitNotes: z.string().trim().max(500).optional().or(z.literal("")),
 });

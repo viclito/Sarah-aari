@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
   BookOpen,
+  Boxes,
   CalendarDays,
   CheckCircle2,
   CheckSquare,
+  ChevronDown,
   ClipboardList,
   Clock,
   Image as ImageIcon,
@@ -19,10 +21,12 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Search,
   Settings2,
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Truck,
   Users,
   X,
 } from "lucide-react";
@@ -34,6 +38,7 @@ import type {
   Order,
   OrderItem,
   PortfolioItem,
+  StudentKitDispatchRow,
   StudentProgressRow,
   StudioBatch,
   StudioCategory,
@@ -62,6 +67,7 @@ import {
   SlotManagerModal,
 } from "./admin/AdminModals";
 import { TeamManagementView, type TeamMemberRow } from "./admin/TeamManagementView";
+import { IssueKitModal } from "./admin/IssueKitModal";
 import {
   BatchDetailClient,
   BatchFormModal,
@@ -104,6 +110,14 @@ interface AdminOverviewResponse {
     }
   >;
   orders: Array<Order & { items: OrderItem[] }>;
+  kitDispatches?: Array<
+    StudentKitDispatchRow & {
+      enrollmentRef: string;
+      courseTitle: string;
+      batchName?: string | null;
+      batchCode?: string | null;
+    }
+  >;
   materials: Material[];
   portfolio: PortfolioItem[];
   courses: CourseWithModules[];
@@ -121,6 +135,7 @@ export type AdminSection =
   | "classDetail"
   | "submissions"
   | "orders"
+  | "inventory"
   | "portfolio"
   | "team";
 
@@ -159,8 +174,8 @@ const NAV_ITEMS: Array<{
   {
     id: "classes",
     href: "/admin/classes",
-    label: "Course Tracks",
-    mobileLabel: "Courses",
+    label: "Classes & Syllabus",
+    mobileLabel: "Classes",
     icon: BookOpen,
     permission: "classes",
   },
@@ -175,9 +190,17 @@ const NAV_ITEMS: Array<{
   {
     id: "orders",
     href: "/admin/orders",
-    label: "Orders & Stock",
+    label: "Orders",
     mobileLabel: "Orders",
     icon: Package,
+    permission: "orders",
+  },
+  {
+    id: "inventory",
+    href: "/admin/inventory",
+    label: "Inventory",
+    mobileLabel: "Stock",
+    icon: Boxes,
     permission: "orders",
   },
   {
@@ -293,7 +316,15 @@ export function AdminClient({
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [enrollmentFilter, setEnrollmentFilter] = useState<string>("all");
+  const [enrollmentSearch, setEnrollmentSearch] = useState<string>("");
+  const deferredEnrollmentSearch = useDeferredValue(enrollmentSearch);
   const [orderFilter, setOrderFilter] = useState<string>("all");
+  const [ordersTab, setOrdersTab] = useState<"store" | "kits">("store");
+  const [orderSearch, setOrderSearch] = useState<string>("");
+  const deferredOrderSearch = useDeferredValue(orderSearch);
+  const [inventorySearch, setInventorySearch] = useState<string>("");
+  const deferredInventorySearch = useDeferredValue(inventorySearch);
+  const [issueKitOpen, setIssueKitOpen] = useState(false);
   const [scheduleModeFilter, setScheduleModeFilter] = useState<string>("All");
 
   // Modals
@@ -465,13 +496,14 @@ export function AdminClient({
   async function updateOrder(
     id: number,
     courierStatus: "pending" | "packed" | "shipped" | "delivered",
-    trackingNumber: string
+    trackingNumber: string,
+    courierPartner?: string
   ) {
     setError(null);
     const res = await fetch(`/api/admin/orders/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ courierStatus, trackingNumber }),
+      body: JSON.stringify({ courierStatus, trackingNumber, courierPartner: courierPartner ?? "" }),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -479,6 +511,29 @@ export function AdminClient({
       return;
     }
     setMessage(`Order #${id} updated to ${courierStatus}.`);
+    await loadAdmin();
+  }
+
+  async function updateKitDispatch(
+    id: number,
+    payload: {
+      dispatchStatus: "pending" | "packed" | "handed_over" | "shipped" | "delivered";
+      courierPartner?: string;
+      trackingNumber?: string;
+    }
+  ) {
+    setError(null);
+    const res = await fetch(`/api/admin/kit-dispatches/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setError(json.error || `Failed to update kit dispatch #${id}`);
+      return;
+    }
+    setMessage(`Class kit dispatch #${id} updated to ${payload.dispatchStatus.replace("_", " ")}.`);
     await loadAdmin();
   }
 
@@ -766,6 +821,7 @@ export function AdminClient({
     const batches = data?.batches ?? [];
     const submissions = data?.submissions ?? [];
     const orders = data?.orders ?? [];
+    const kitDispatches = data?.kitDispatches ?? [];
     const materials = data?.materials ?? [];
     const portfolio = data?.portfolio ?? [];
     const courses = data?.courses ?? [];
@@ -783,6 +839,9 @@ export function AdminClient({
     const openOrders = orders.filter(
       (o) => o.courierStatus === "pending" || o.courierStatus === "packed"
     );
+    const openKitDispatches = kitDispatches.filter(
+      (k) => k.dispatchStatus === "pending" || k.dispatchStatus === "packed"
+    );
     const shippedOrders = orders.filter(
       (o) => o.courierStatus === "shipped" || o.courierStatus === "delivered"
     );
@@ -797,6 +856,7 @@ export function AdminClient({
       batches,
       submissions,
       orders,
+      kitDispatches,
       materials,
       portfolio,
       courses,
@@ -810,10 +870,41 @@ export function AdminClient({
       activeLearners,
       pendingReviews,
       openOrders,
+      openKitDispatches,
       shippedOrders,
       lowStock,
     };
   }, [data]);
+
+  // Precomputed lowercase search indexes for instant zero-lag filtering
+  const searchIndexes = useMemo(() => {
+    const enrollments = new Map<number, string>();
+    for (const e of metrics.enrollments) {
+      enrollments.set(
+        e.id,
+        `${e.studentName} ${e.referenceCode} ${e.whatsappPhone} ${e.courseTitle} ${e.batchName ?? ""} ${e.email ?? ""}`.toLowerCase()
+      );
+    }
+    const orders = new Map<number, string>();
+    for (const o of metrics.orders) {
+      orders.set(
+        o.id,
+        `${o.orderCode} ${o.customerName} ${o.whatsappPhone} ${o.trackingNumber ?? ""} ${o.pincode}`.toLowerCase()
+      );
+    }
+    const kits = new Map<number, string>();
+    for (const k of metrics.kitDispatches) {
+      kits.set(
+        k.id,
+        `${k.dispatchCode} ${k.recipientName} ${k.whatsappPhone} ${k.kitTitle} ${k.batchName ?? ""} ${k.trackingNumber ?? ""}`.toLowerCase()
+      );
+    }
+    const materials = new Map<number, string>();
+    for (const m of metrics.materials) {
+      materials.set(m.id, `${m.name} ${m.category} ${m.description}`.toLowerCase());
+    }
+    return { enrollments, orders, kits, materials };
+  }, [metrics.enrollments, metrics.orders, metrics.kitDispatches, metrics.materials]);
 
   const scheduleEnrollments = useMemo(() => {
     return metrics.enrollments.filter((e) => {
@@ -984,7 +1075,8 @@ export function AdminClient({
     batches: metrics.batches.filter((b) => b.status === "active").length,
     classes: metrics.courses.length,
     submissions: metrics.pendingReviews.length,
-    orders: metrics.openOrders.length,
+    orders: metrics.openOrders.length + metrics.openKitDispatches.length,
+    inventory: metrics.materials.length,
     portfolio: metrics.portfolio.length,
     team: metrics.pendingTeamRequests,
   };
@@ -1016,7 +1108,9 @@ export function AdminClient({
       : section === "submissions"
       ? "Review student practice frames and publish stitch feedback"
       : section === "orders"
-      ? "Manage courier dispatches, categories, and store inventory"
+      ? "Manage store buyer courier dispatches and enrolled student class kit handovers"
+      : section === "inventory"
+      ? "Manage store product catalog, pricing, photos, categories, and stock quantities"
       : section === "portfolio"
       ? "Upload and edit bridal Aari gallery pieces"
       : section === "team"
@@ -1037,7 +1131,7 @@ export function AdminClient({
   return (
     <div className="min-h-screen bg-brand-canvas text-ink-primary lg:flex">
       {/* DESKTOP FIXED SIDEBAR */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-ink-primary/10 bg-white">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:overflow-y-auto border-r border-ink-primary/10 bg-white">
         <div>
           <div className="flex h-16 items-center justify-between border-b border-ink-primary/10 px-6">
             <BrandLogo short size="sm" />
@@ -1159,7 +1253,7 @@ export function AdminClient({
           <div
             role="group"
             aria-label="Theme color"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ink-primary/15 bg-white p-0.5"
+            className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-lg border border-ink-primary/12 bg-white p-0.5"
           >
             {STUDIO_THEMES.map((t) => {
               const active = theme === t.key;
@@ -1169,14 +1263,15 @@ export function AdminClient({
                   type="button"
                   disabled={switchingTheme}
                   onClick={() => void switchTheme(t.key)}
-                  aria-label={`Switch theme to ${t.label}`}
+                  aria-label={`${t.label} theme`}
+                  aria-pressed={active}
                   title={`${t.label} theme`}
-                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition ${
-                    active ? "bg-brand-wash ring-1 ring-ink-primary" : "opacity-75 hover:opacity-100"
+                  className={`inline-flex h-6 w-6 items-center justify-center rounded-md transition ${
+                    active ? "bg-brand-wash ring-1 ring-ink-primary/25" : "opacity-75 hover:opacity-100"
                   }`}
                 >
                   <span
-                    className="h-3.5 w-3.5 rounded-full"
+                    className="h-3 w-3 rounded-full ring-1 ring-black/10"
                     style={{ backgroundColor: t.swatch }}
                   />
                 </button>
@@ -1184,22 +1279,34 @@ export function AdminClient({
             })}
           </div>
 
-          <div className="flex min-w-0 items-center gap-1.5">
-            <select
-              aria-label="Festival Animation Mode"
-              value={festivalMode}
-              disabled={switchingTheme}
-              onChange={(e) =>
-                void updateFestivalSettings({ festivalMode: e.target.value as FestivalModeSetting })
-              }
-              className="h-7 max-w-[168px] truncate rounded-full border border-ink-primary/15 bg-white px-2.5 text-[11px] font-semibold text-ink-primary outline-none"
-            >
-              {FESTIVAL_MODES.map((m) => (
-                <option key={m.key} value={m.key} disabled={m.disabled}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
+          <div className="inline-flex h-7 min-w-0 items-center overflow-hidden rounded-lg border border-ink-primary/12 bg-white">
+            <div className="relative flex h-full min-w-0 items-center gap-1.5 px-2 text-[11px] font-medium text-ink-primary hover:bg-brand-canvas/40">
+              <CalendarDays className="h-3 w-3 shrink-0 text-ink-muted" />
+              <span className="max-w-[98px] truncate whitespace-nowrap">
+                {festivalMode === "auto"
+                  ? "Auto Calendar"
+                  : festivalMode === "off"
+                  ? "Off"
+                  : FESTIVAL_META[festivalMode]?.shortLabel ?? "Auto Calendar"}
+              </span>
+              <ChevronDown className="h-3 w-3 shrink-0 text-ink-muted" />
+              <select
+                aria-label="Festival Animation Mode"
+                value={festivalMode}
+                disabled={switchingTheme}
+                onChange={(e) =>
+                  void updateFestivalSettings({ festivalMode: e.target.value as FestivalModeSetting })
+                }
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+              >
+                {FESTIVAL_MODES.map((m) => (
+                  <option key={m.key} value={m.key} disabled={m.disabled}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <span className="h-3.5 w-px shrink-0 bg-ink-primary/12" />
             <button
               type="button"
               disabled={switchingTheme}
@@ -1207,10 +1314,10 @@ export function AdminClient({
                 void updateFestivalSettings({ festivalAutoTheme: !festivalAutoTheme })
               }
               title="Automatically match theme color to active festival"
-              className={`inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[11px] font-semibold transition ${
+              className={`inline-flex h-full shrink-0 items-center px-2 text-[11px] font-medium transition ${
                 festivalAutoTheme
                   ? "bg-brand-primary text-brand-on-primary"
-                  : "border border-ink-primary/15 bg-white text-ink-muted"
+                  : "text-ink-muted hover:text-ink-primary"
               }`}
             >
               Auto
@@ -1221,18 +1328,21 @@ export function AdminClient({
 
       {/* MAIN WORKSPACE */}
       <main className="min-w-0 flex-1 pb-24 lg:pb-10">
-        <div className="hidden min-h-16 items-center justify-between gap-4 border-b border-ink-primary/10 bg-white px-6 py-3.5 lg:flex">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-ink-primary uppercase sm:text-3xl">
+        <div className="hidden items-center justify-between gap-4 border-b border-ink-primary/10 bg-white px-6 py-3 lg:flex">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-bold leading-tight tracking-tight text-ink-primary xl:text-[20px]">
               {activeNav.label}
             </h1>
-            <p className="text-xs text-ink-muted">{sectionSubtitle}</p>
+            <p className="mt-1.5 truncate text-[11px] leading-snug text-ink-muted">
+              {sectionSubtitle}
+            </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <div
               role="group"
               aria-label="Site Theme Color"
-              className="inline-flex items-center gap-1 rounded-full border border-ink-primary/15 bg-brand-canvas p-1"
+              title="Studio Theme Color"
+              className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-ink-primary/12 bg-brand-canvas/60 p-0.5"
             >
               {STUDIO_THEMES.map((t) => {
                 const active = theme === t.key;
@@ -1242,83 +1352,102 @@ export function AdminClient({
                     type="button"
                     disabled={switchingTheme}
                     onClick={() => void switchTheme(t.key)}
-                    className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[11px] font-semibold transition ${
+                    aria-label={`${t.label} theme`}
+                    aria-pressed={active}
+                    title={`${t.label} theme`}
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition ${
                       active
-                        ? "bg-white text-ink-primary shadow-2xs"
-                        : "text-ink-muted hover:text-ink-primary"
+                        ? "bg-white shadow-2xs ring-1 ring-ink-primary/20"
+                        : "opacity-75 hover:bg-white/60 hover:opacity-100"
                     }`}
                   >
                     <span
-                      className="h-2.5 w-2.5 rounded-full"
+                      className="h-3.5 w-3.5 rounded-full ring-1 ring-black/10"
                       style={{ backgroundColor: t.swatch }}
                     />
-                    {t.label}
                   </button>
                 );
               })}
             </div>
-            <div className="inline-flex items-center gap-1 rounded-full border border-ink-primary/15 bg-brand-canvas p-1">
-              <select
-                aria-label="Festival Season Effect"
-                value={festivalMode}
-                disabled={switchingTheme}
-                onChange={(e) =>
-                  void updateFestivalSettings({
-                    festivalMode: e.target.value as FestivalModeSetting,
-                  })
-                }
-                className="h-7 rounded-full bg-white px-2.5 text-[11px] font-semibold text-ink-primary shadow-2xs outline-none"
-              >
-                {FESTIVAL_MODES.map((m) => (
-                  <option key={m.key} value={m.key} disabled={m.disabled}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+            <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-ink-primary/12 bg-white shadow-2xs">
+              <div className="relative flex h-full items-center gap-1.5 px-2.5 text-xs font-medium text-ink-primary transition hover:bg-brand-canvas/40">
+                <CalendarDays className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                <span className="whitespace-nowrap">
+                  {festivalMode === "auto"
+                    ? "Auto Calendar"
+                    : festivalMode === "off"
+                    ? "Off"
+                    : FESTIVAL_META[festivalMode]?.shortLabel ?? "Auto Calendar"}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                <select
+                  aria-label="Festival Season Effect"
+                  value={festivalMode}
+                  disabled={switchingTheme}
+                  onChange={(e) =>
+                    void updateFestivalSettings({
+                      festivalMode: e.target.value as FestivalModeSetting,
+                    })
+                  }
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                >
+                  {FESTIVAL_MODES.map((m) => (
+                    <option key={m.key} value={m.key} disabled={m.disabled}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <span className="h-4 w-px shrink-0 bg-ink-primary/12" />
               <button
                 type="button"
                 disabled={switchingTheme}
+                aria-pressed={festivalAutoTheme}
                 onClick={() =>
                   void updateFestivalSettings({ festivalAutoTheme: !festivalAutoTheme })
                 }
                 title="Automatically switch theme colors (Red/Yellow/Green) to match the active festival"
-                className={`inline-flex h-7 items-center rounded-full px-2.5 text-[11px] font-semibold transition ${
+                className={`inline-flex h-full items-center px-2.5 text-[11px] font-medium transition ${
                   festivalAutoTheme
-                    ? "bg-brand-primary text-brand-on-primary shadow-2xs"
-                    : "text-ink-muted hover:text-ink-primary"
+                    ? "bg-brand-primary text-brand-on-primary"
+                    : "text-ink-muted hover:bg-brand-canvas/50 hover:text-ink-primary"
                 }`}
               >
                 Auto Color
               </button>
               {festivalMode === "womens_day" && (
-                <input
-                  type="text"
-                  value={anniversaryDate}
-                  onChange={(e) => setAnniversaryDate(e.target.value)}
-                  onBlur={() => {
-                    if (!anniversaryDate || /^\d{2}-\d{2}$/.test(anniversaryDate)) {
-                      void updateFestivalSettings({ anniversaryDate });
-                    }
-                  }}
-                  placeholder="MM-DD"
-                  title="Custom Studio Anniversary Date (MM-DD, e.g. 03-08)"
-                  className="h-7 w-16 rounded-full border border-ink-primary/15 bg-white px-2 text-center text-[11px] font-semibold text-ink-primary outline-none tabular-nums"
-                />
+                <>
+                  <span className="h-4 w-px shrink-0 bg-ink-primary/12" />
+                  <input
+                    type="text"
+                    value={anniversaryDate}
+                    onChange={(e) => setAnniversaryDate(e.target.value)}
+                    onBlur={() => {
+                      if (!anniversaryDate || /^\d{2}-\d{2}$/.test(anniversaryDate)) {
+                        void updateFestivalSettings({ anniversaryDate });
+                      }
+                    }}
+                    placeholder="MM-DD"
+                    title="Custom Studio Anniversary Date (MM-DD, e.g. 03-08)"
+                    className="h-full w-14 bg-transparent px-2 text-center text-[11px] font-medium text-ink-primary outline-none tabular-nums"
+                  />
+                </>
               )}
             </div>
             <button
               type="button"
               onClick={() => void loadAdmin()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+              aria-label="Refresh"
+              title="Refresh data"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink-primary/12 bg-white text-ink-muted shadow-2xs transition hover:border-ink-primary/25 hover:bg-brand-canvas/60 hover:text-ink-primary"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Refresh
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             </button>
             {section === "classes" && canViewCurrentSection ? (
               <button
                 type="button"
                 onClick={() => setCourseModal({ open: true, item: null })}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Course Track
@@ -1327,7 +1456,7 @@ export function AdminClient({
               <button
                 type="button"
                 onClick={() => setCreateBatchOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Create Studio Batch
@@ -1335,8 +1464,17 @@ export function AdminClient({
             ) : section === "orders" && canViewCurrentSection ? (
               <button
                 type="button"
+                onClick={() => setIssueKitOpen(true)}
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Issue Class Kit
+              </button>
+            ) : section === "inventory" && canViewCurrentSection ? (
+              <button
+                type="button"
                 onClick={() => setMaterialModal({ open: true, item: null })}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Material
@@ -1344,7 +1482,7 @@ export function AdminClient({
             ) : section === "overview" && hasPerm("portfolio") ? (
               <Link
                 href="/admin/portfolio"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Publish Work
@@ -1353,9 +1491,9 @@ export function AdminClient({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 lg:p-6">
+        <div className="p-0 pb-4 sm:p-5 lg:p-6">
         {message && (
-          <div className="mb-4 flex items-center justify-between rounded-xl border border-brand-primary/20 bg-brand-wash px-4 py-2.5 text-xs font-semibold text-brand-deep">
+          <div className="mb-3 flex items-center justify-between border-b border-brand-primary/20 bg-brand-wash px-3.5 py-2.5 text-xs font-semibold text-brand-deep sm:mb-4 sm:rounded-xl sm:border sm:px-4">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4" />
               {message}
@@ -1367,19 +1505,19 @@ export function AdminClient({
         )}
 
         {error && (
-          <div className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700">
+          <div className="mb-3 border-b border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700 sm:mb-4 sm:rounded-xl sm:border sm:px-4">
             {error}
           </div>
         )}
 
         {loading || !data ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-0 lg:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-28 animate-pulse rounded-2xl bg-white" />
+              <div key={n} className="h-28 animate-pulse rounded-xl bg-white sm:rounded-2xl" />
             ))}
           </div>
         ) : !canViewCurrentSection ? (
-          <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center">
+          <div className="rounded-none border-y border-ink-primary/10 bg-white p-8 text-center sm:rounded-2xl sm:border">
             <ShieldAlert className="mx-auto h-9 w-9 text-brand-text" />
             <h2 className="font-display mt-3 text-3xl font-bold text-ink-primary uppercase">
               Role Permission Required
@@ -1401,453 +1539,695 @@ export function AdminClient({
             onChanged={handleReloadWithMsg}
             onError={(err) => setError(err)}
           />
-        ) : section === "overview" ? (
-          <div className="space-y-6">
-            {/* ROW 1: 4 SUMMARY CARDS */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              <Link
-                href="/admin/registrations"
-                className="card-lift flex flex-col justify-between rounded-2xl bg-brand-deep p-4 text-left text-white sm:p-5"
-              >
-                <div className="flex items-center justify-between text-xs text-brand-on-dark">
-                  <span>Trials &amp; Batches</span>
-                  <Users className="h-4 w-4" />
-                </div>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {metrics.enrollments.length}
-                </p>
-                <p className="mt-2 text-[11px] text-brand-on-dark">
-                  {metrics.pendingTrials.length} pending review
-                </p>
-              </Link>
+        ) : section === "overview" ? (() => {
+          const activeBatches = metrics.batches.filter((b) => b.status === "active");
+          const totalPresentToday = metrics.batches.reduce((s, b) => s + b.presentTodayCount, 0);
+          const openFulfillment = metrics.openOrders.length + metrics.openKitDispatches.length;
 
-              <Link
-                href="/admin/batches"
-                className="card-lift flex flex-col justify-between rounded-2xl bg-brand-primary p-4 text-left text-brand-on-primary sm:p-5"
-              >
-                <div className="flex items-center justify-between text-xs opacity-80">
-                  <span>Batches &amp; Attendance</span>
-                  <CheckSquare className="h-4 w-4" />
-                </div>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {metrics.batches.length}
-                </p>
-                <p className="mt-2 text-[11px] opacity-80">
-                  {metrics.batches.reduce((s, b) => s + b.presentTodayCount, 0)} marked present today
-                </p>
-              </Link>
-
-              <Link
-                href="/admin/orders"
-                className="card-lift flex flex-col justify-between rounded-2xl bg-brand-wash p-4 text-left text-ink-primary sm:p-5"
-              >
-                <div className="flex items-center justify-between text-xs font-semibold text-brand-text">
-                  <span>Orders &amp; Stock</span>
-                  <Package className="h-4 w-4" />
-                </div>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {metrics.openOrders.length}
-                </p>
-                <p className="mt-2 text-[11px] text-ink-muted">
-                  {metrics.materials.length} store items · {metrics.lowStock} low stock
-                </p>
-              </Link>
-
-              <Link
-                href="/admin/portfolio"
-                className="card-lift flex flex-col justify-between rounded-2xl border border-ink-primary/10 bg-white p-4 text-left text-ink-primary sm:p-5"
-              >
-                <div className="flex items-center justify-between text-xs text-ink-muted">
-                  <span>Portfolio Gallery</span>
-                  <ImageIcon className="h-4 w-4 text-brand-text" />
-                </div>
-                <p className="font-display tabular-nums mt-2 text-4xl font-bold">
-                  {metrics.portfolio.length}
-                </p>
-                <p className="mt-2 text-[11px] text-ink-muted">
-                  {metrics.pfCategories.length} categories
-                </p>
-              </Link>
-            </div>
-
-            {/* ROW 2: 4-COLUMN PIPELINE */}
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <PipelineColumn
-                title="New Trials"
-                count={metrics.pendingTrials.length}
-                emptyText="No pending trials"
-                href="/admin/registrations"
-                items={metrics.pendingTrials.slice(0, 3).map((e) => ({
-                  id: String(e.id),
-                  badge: initials(e.studentName),
-                  title: e.studentName,
-                  sub: e.courseTitle,
-                  done: false,
-                }))}
-              />
-              <PipelineColumn
-                title="Active Batches"
-                count={metrics.activeLearners.length}
-                emptyText="No active learners"
-                href="/admin/registrations"
-                items={metrics.activeLearners.slice(0, 3).map((e) => ({
-                  id: String(e.id),
-                  badge: initials(e.studentName),
-                  title: e.studentName,
-                  sub: e.preferredSlot,
-                  done: false,
-                }))}
-              />
-              <PipelineColumn
-                title="Stitch Queue"
-                count={metrics.pendingReviews.length}
-                emptyText="All frames reviewed"
-                href="/admin/reviews"
-                items={metrics.pendingReviews.slice(0, 3).map((s) => ({
-                  id: String(s.id),
-                  badge: initials(s.studentName),
-                  title: s.moduleTitle,
-                  sub: s.studentName,
-                  done: false,
-                }))}
-              />
-              <PipelineColumn
-                title="Shipped Orders"
-                count={metrics.shippedOrders.length}
-                emptyText="No dispatched orders"
-                href="/admin/orders"
-                items={metrics.shippedOrders.slice(0, 3).map((o) => ({
-                  id: String(o.id),
-                  badge: "OR",
-                  title: `${o.customerName} (${o.orderCode})`,
-                  sub: o.trackingNumber || o.courierStatus,
-                  done: true,
-                }))}
-              />
-            </div>
-
-            {/* ROW 3A: DESKTOP INTERACTIVE WEEKLY BATCH SCHEDULE */}
-            <section className="hidden rounded-2xl border border-ink-primary/10 bg-white p-6 lg:block">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink-primary/10 pb-4">
-                <div>
-                  <h2 className="font-display text-2xl font-bold text-ink-primary uppercase">
-                    Weekly Batch &amp; Trial Schedule
-                  </h2>
-                  <p className="text-xs text-ink-muted">
-                    Click any slot to schedule students, or edit time slots
+          return (
+            <div className="space-y-4 sm:space-y-6">
+              {/* ROW 1: EXECUTIVE KPI STRIP */}
+              <div className="grid grid-cols-2 gap-2.5 px-2 pt-2 sm:gap-4 sm:p-0 lg:grid-cols-4">
+                <Link
+                  href="/admin/registrations"
+                  className="group flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 text-left shadow-2xs transition hover:border-brand-primary/35 hover:shadow-sm sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                      Registrations
+                    </span>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-wash text-brand-text">
+                      <Users className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="font-display tabular-nums mt-3 text-3xl font-bold text-ink-primary sm:text-[34px]">
+                    {metrics.enrollments.length}
                   </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex rounded-full bg-brand-canvas p-1">
-                    {(["All", "Online Live", "Chennai Studio"] as const).map((mode) => (
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                    <span className={metrics.pendingTrials.length > 0 ? "font-semibold text-amber-700" : "text-ink-muted"}>
+                      {metrics.pendingTrials.length} pending review
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted/60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-text" />
+                  </div>
+                </Link>
+
+                <Link
+                  href="/admin/batches"
+                  className="group flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 text-left shadow-2xs transition hover:border-brand-primary/35 hover:shadow-sm sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                      Active Batches
+                    </span>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                      <CheckSquare className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="font-display tabular-nums mt-3 text-3xl font-bold text-ink-primary sm:text-[34px]">
+                    {activeBatches.length}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+                    <span>{totalPresentToday} marked present today</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted/60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-text" />
+                  </div>
+                </Link>
+
+                <Link
+                  href="/admin/orders"
+                  className="group flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 text-left shadow-2xs transition hover:border-brand-primary/35 hover:shadow-sm sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                      Orders &amp; Kits
+                    </span>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                      <Package className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="font-display tabular-nums mt-3 text-3xl font-bold text-ink-primary sm:text-[34px]">
+                    {openFulfillment}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                    <span className={metrics.lowStock > 0 ? "font-semibold text-red-700" : "text-ink-muted"}>
+                      {metrics.lowStock} low stock · {metrics.materials.length} items
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted/60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-text" />
+                  </div>
+                </Link>
+
+                <Link
+                  href="/admin/portfolio"
+                  className="group flex flex-col justify-between rounded-xl border border-ink-primary/12 bg-white p-4 text-left shadow-2xs transition hover:border-brand-primary/35 hover:shadow-sm sm:rounded-2xl sm:p-5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                      Portfolio
+                    </span>
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-canvas text-ink-primary">
+                      <ImageIcon className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <p className="font-display tabular-nums mt-3 text-3xl font-bold text-ink-primary sm:text-[34px]">
+                    {metrics.portfolio.length}
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
+                    <span>{metrics.pfCategories.length} categories published</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted/60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-text" />
+                  </div>
+                </Link>
+              </div>
+
+              {/* ROW 2: 4-COLUMN OPERATIONS PIPELINE */}
+              <div className="grid gap-2 sm:gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <PipelineColumn
+                  title="New Trials"
+                  count={metrics.pendingTrials.length}
+                  tone="amber"
+                  emptyText="No pending trials"
+                  href="/admin/registrations"
+                  linkLabel="Review requests"
+                  items={metrics.pendingTrials.slice(0, 4).map((e) => ({
+                    id: String(e.id),
+                    badge: initials(e.studentName),
+                    title: e.studentName,
+                    sub: e.courseTitle,
+                    done: false,
+                  }))}
+                />
+                <PipelineColumn
+                  title="Active Batches"
+                  count={activeBatches.length}
+                  tone="emerald"
+                  emptyText="No active batches"
+                  href="/admin/batches"
+                  linkLabel="Manage batches"
+                  items={activeBatches.slice(0, 4).map((b) => {
+                    const isFull = b.enrolledCount >= b.maxCapacity;
+                    return {
+                      id: String(b.id),
+                      badge: (b.batchCode || b.name).replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "B",
+                      title: b.name,
+                      sub: `${b.batchCode} · ${b.slotLabel}`,
+                      rightMeta: `${b.enrolledCount}/${b.maxCapacity}`,
+                      rightMetaTone: isFull ? "warn" : "normal",
+                      itemHref: `/admin/batches/${b.id}`,
+                      done: true,
+                    };
+                  })}
+                />
+                <PipelineColumn
+                  title="Stitch Queue"
+                  count={metrics.pendingReviews.length}
+                  tone="blue"
+                  emptyText="All frames reviewed"
+                  href="/admin/reviews"
+                  linkLabel="Open reviews"
+                  items={metrics.pendingReviews.slice(0, 4).map((s) => ({
+                    id: String(s.id),
+                    badge: initials(s.studentName),
+                    title: s.moduleTitle,
+                    sub: s.studentName,
+                    done: false,
+                  }))}
+                />
+                <PipelineColumn
+                  title="Shipped Orders"
+                  count={metrics.shippedOrders.length}
+                  tone="brand"
+                  emptyText="No dispatched orders"
+                  href="/admin/orders"
+                  linkLabel="Track orders"
+                  items={metrics.shippedOrders.slice(0, 4).map((o) => ({
+                    id: String(o.id),
+                    badge: "OR",
+                    title: o.customerName,
+                    sub: `${o.orderCode} · ${o.trackingNumber || o.courierStatus}`,
+                    done: true,
+                  }))}
+                />
+              </div>
+
+              {/* ROW 3A: DESKTOP INTERACTIVE WEEKLY BATCH SCHEDULE */}
+              <section className="hidden rounded-2xl border border-ink-primary/12 bg-white p-6 shadow-2xs lg:block">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink-primary/10 pb-4">
+                  <div>
+                    <h2 className="text-base font-bold text-ink-primary">
+                      Weekly Batch &amp; Trial Schedule
+                    </h2>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      Click any slot to schedule students or edit time slots
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex h-8 items-center rounded-lg border border-ink-primary/10 bg-brand-canvas p-0.5">
+                      {(["All", "Online Live", "Chennai Studio"] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => setScheduleModeFilter(mode)}
+                          className={`inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold transition ${
+                            scheduleModeFilter === mode
+                              ? "bg-white text-ink-primary shadow-2xs"
+                              : "text-ink-muted hover:text-ink-primary"
+                          }`}
+                        >
+                          {mode}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSlotManagerOpen(true)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/12 bg-white px-3 text-xs font-semibold text-ink-primary transition hover:bg-brand-canvas"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                      Manage Slots
+                    </button>
+                    {metrics.activeSlots[0] && (
                       <button
-                        key={mode}
                         type="button"
-                        onClick={() => setScheduleModeFilter(mode)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                          scheduleModeFilter === mode
-                            ? "bg-brand-primary text-brand-on-primary"
-                            : "text-ink-muted hover:text-ink-primary"
-                        }`}
+                        onClick={() => openSlotModal("Mon", metrics.activeSlots[0])}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-brand-deep px-3 text-xs font-semibold text-white transition hover:bg-brand-darkest"
                       >
-                        {mode}
+                        <Plus className="h-3.5 w-3.5" />
+                        Book Slot
                       </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-5 overflow-x-auto">
+                  <div className="min-w-[760px]">
+                    <div className="grid grid-cols-8 gap-2 pb-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+                      <span className="flex items-center gap-1">
+                        <CalendarDays className="h-3.5 w-3.5" />
+                        Slot
+                      </span>
+                      {WEEK_DAYS.map((d) => (
+                        <span key={d} className="text-center text-ink-primary">
+                          {d}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {metrics.activeSlots.map((slot, rowIdx) => (
+                        <div
+                          key={slot.id}
+                          className="grid grid-cols-8 items-center gap-2 border-t border-ink-primary/8 pt-2.5"
+                        >
+                          <div>
+                            <p className="text-xs font-semibold text-ink-primary">{slot.label}</p>
+                            <p className="tabular-nums text-[10px] text-ink-muted">
+                              {slot.timeRange}
+                            </p>
+                          </div>
+
+                          {WEEK_DAYS.map((day, colIdx) => {
+                            if (!slotDayMatches(slot, colIdx)) {
+                              return <div key={day} className="h-14 rounded-lg bg-brand-canvas/55" />;
+                            }
+
+                            const cellMatches = scheduleEnrollments.filter((e) =>
+                              enrollmentMatchesCell(e, metrics.batches, day, slot, colIdx)
+                            );
+
+                            if (cellMatches.length === 0) {
+                              return (
+                                <button
+                                  key={day}
+                                  type="button"
+                                  onClick={() => openSlotModal(day, slot)}
+                                  className="flex h-14 items-center justify-center rounded-lg border border-dashed border-ink-primary/15 text-[11px] font-medium text-ink-muted transition hover:border-brand-primary hover:bg-brand-wash/40 hover:text-brand-text"
+                                >
+                                  + Open
+                                </button>
+                              );
+                            }
+
+                            const primary = cellMatches[0];
+                            const isDark = (rowIdx + colIdx) % 2 === 0;
+                            return (
+                              <button
+                                key={day}
+                                type="button"
+                                onClick={() => openSlotModal(day, slot)}
+                                className={`flex h-14 flex-col justify-between rounded-lg p-2 text-left transition hover:opacity-90 ${
+                                  isDark
+                                    ? "bg-brand-primary text-brand-on-primary"
+                                    : "bg-brand-wash text-ink-primary"
+                                }`}
+                              >
+                                <div className="flex w-full items-center justify-between gap-1">
+                                  <p className="truncate text-[11px] font-semibold">
+                                    {primary.studentName}
+                                  </p>
+                                  {cellMatches.length > 1 && (
+                                    <span className="tabular-nums shrink-0 rounded-full bg-white/25 px-1.5 text-[10px] font-bold">
+                                      +{cellMatches.length - 1}
+                                    </span>
+                                  )}
+                                </div>
+                                <p
+                                  className={`truncate text-[10px] ${
+                                    isDark ? "opacity-80" : "text-brand-text"
+                                  }`}
+                                >
+                                  {primary.learningMode}
+                                </p>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* ROW 3B: MOBILE AGENDA STACK */}
+              <section className="space-y-2.5 lg:hidden">
+                <div className="flex items-center justify-between gap-2 px-3 pt-1 sm:px-0">
+                  <h2 className="text-base font-bold text-ink-primary">
+                    Studio Schedule
+                  </h2>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSlotManagerOpen(true)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-ink-primary/12 bg-white px-2.5 text-xs font-semibold text-ink-primary"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                      Slots
+                    </button>
+                    {metrics.activeSlots[0] && (
+                      <button
+                        type="button"
+                        onClick={() => openSlotModal("Mon", metrics.activeSlots[0])}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-brand-deep px-2.5 text-xs font-semibold text-white transition hover:bg-brand-darkest"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Book
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {metrics.enrollments.length === 0 ? (
+                  <div className="rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 text-xs text-ink-muted sm:rounded-2xl sm:border sm:p-5">
+                    No registrations yet. Tap Book above to schedule a learner.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-ink-primary/10 border-y border-ink-primary/10 bg-white sm:space-y-2.5 sm:divide-y-0 sm:border-0 sm:bg-transparent">
+                    {metrics.enrollments.slice(0, 5).map((enr) => (
+                      <div
+                        key={enr.id}
+                        className="flex items-center justify-between gap-3 px-3.5 py-3.5 sm:rounded-2xl sm:border sm:border-ink-primary/10 sm:bg-white sm:p-4"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-semibold text-brand-text uppercase">
+                            {enr.preferredSlot} · {enr.learningMode}
+                          </p>
+                          <p className="truncate text-sm font-bold text-ink-primary">
+                            {enr.studentName}
+                          </p>
+                          <p className="truncate text-xs text-ink-muted">{enr.courseTitle}</p>
+                        </div>
+                        <a
+                          href={buildWhatsAppUrl(
+                            enr.whatsappPhone.replace(/\D/g, ""),
+                            `Hello ${enr.studentName}, confirming your ${enr.courseTitle} request (${enr.referenceCode}) at Sarah Ann Aari Studio.`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-wash text-brand-text"
+                          aria-label={`Message ${enr.studentName} on WhatsApp`}
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                        </a>
+                      </div>
                     ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          );
+        })() : section === "enrollments" ? (() => {
+          const counts: Record<"all" | "pending" | "confirmed" | "active" | "completed", number> = {
+            all: metrics.enrollments.length,
+            pending: metrics.enrollments.filter((e) => e.status === "pending").length,
+            confirmed: metrics.enrollments.filter((e) => e.status === "confirmed").length,
+            active: metrics.enrollments.filter((e) => e.status === "active").length,
+            completed: metrics.enrollments.filter((e) => e.status === "completed").length,
+          };
+          const query = deferredEnrollmentSearch.trim().toLowerCase();
+          const filteredEnrollments = metrics.enrollments.filter((e) => {
+            if (enrollmentFilter !== "all" && e.status !== enrollmentFilter) return false;
+            if (!query) return true;
+            return (searchIndexes.enrollments.get(e.id) ?? "").includes(query);
+          });
+          const statusSelectTone = (st: string) =>
+            st === "active"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : st === "confirmed"
+              ? "border-sky-200 bg-sky-50 text-sky-800"
+              : st === "pending"
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-ink-primary/15 bg-brand-canvas/60 text-ink-primary";
+
+          return (
+            <div className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white sm:rounded-2xl sm:border sm:shadow-xs">
+              {/* UNIFIED TABLE TOOLBAR & TABS */}
+              <div className="flex flex-col gap-3 border-b border-ink-primary/10 bg-white px-3 py-3 sm:px-4 xl:flex-row xl:items-center xl:justify-between">
+                <div
+                  role="tablist"
+                  aria-label="Registration status filter"
+                  className="flex flex-wrap items-center gap-0.5 rounded-lg border border-ink-primary/10 bg-brand-canvas/60 p-0.5 xl:inline-flex xl:flex-nowrap"
+                >
+                  {(["all", "pending", "confirmed", "active", "completed"] as const).map(
+                    (st) => {
+                      const active = enrollmentFilter === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setEnrollmentFilter(st)}
+                          className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-xs capitalize transition ${
+                            active
+                              ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                              : "font-medium text-ink-muted hover:text-ink-primary"
+                          }`}
+                        >
+                          <span>{st}</span>
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] leading-none tabular-nums ${
+                              active
+                                ? "bg-brand-wash font-semibold text-brand-text"
+                                : "bg-white/80 text-ink-muted"
+                            }`}
+                          >
+                            {counts[st]}
+                          </span>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative w-full sm:w-48">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                    <input
+                      type="search"
+                      value={enrollmentSearch}
+                      onChange={(e) => setEnrollmentSearch(e.target.value)}
+                      placeholder="Search student, ref..."
+                      aria-label="Search registrations"
+                      className="h-8 w-full rounded-lg border border-ink-primary/12 bg-brand-canvas/40 pr-2.5 pl-8 text-xs text-ink-primary placeholder:text-ink-muted/75 focus:border-brand-primary focus:bg-white focus:outline-none"
+                    />
                   </div>
                   <button
                     type="button"
                     onClick={() => setSlotManagerOpen(true)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-ink-primary/15 px-3.5 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-ink-primary/12 bg-white px-3 text-xs font-medium text-ink-primary transition hover:bg-brand-canvas/60"
                   >
-                    <Settings2 className="h-3.5 w-3.5" />
+                    <Settings2 className="h-3.5 w-3.5 text-ink-muted" />
                     Manage Slots
                   </button>
                   {metrics.activeSlots[0] && (
                     <button
                       type="button"
                       onClick={() => openSlotModal("Mon", metrics.activeSlots[0])}
-                      className="inline-flex h-8 items-center gap-1 rounded-full bg-brand-deep px-3.5 text-xs font-semibold text-white transition hover:bg-brand-darkest"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-brand-primary px-3 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Book Slot
+                      Add Walk-in
                     </button>
                   )}
                 </div>
               </div>
 
-              <div className="mt-5 overflow-x-auto">
-                <div className="min-w-[760px]">
-                  <div className="grid grid-cols-8 gap-2 pb-3 text-xs font-semibold text-ink-muted">
-                    <span className="flex items-center gap-1">
-                      <CalendarDays className="h-3.5 w-3.5" />
-                      Slot
-                    </span>
-                    {WEEK_DAYS.map((d) => (
-                      <span key={d} className="text-center text-ink-primary">
-                        {d}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="space-y-3">
-                    {metrics.activeSlots.map((slot, rowIdx) => (
-                      <div
-                        key={slot.id}
-                        className="grid grid-cols-8 items-center gap-2 border-t border-ink-primary/10 pt-3"
-                      >
-                        <div>
-                          <p className="text-xs font-bold text-ink-primary">{slot.label}</p>
-                          <p className="tabular-nums text-[10px] text-ink-muted">
-                            {slot.timeRange}
-                          </p>
-                        </div>
-
-                        {WEEK_DAYS.map((day, colIdx) => {
-                          if (!slotDayMatches(slot, colIdx)) {
-                            return <div key={day} className="h-16 rounded-xl bg-brand-canvas/60" />;
-                          }
-
-                          const cellMatches = scheduleEnrollments.filter((e) =>
-                            enrollmentMatchesCell(e, metrics.batches, day, slot, colIdx)
-                          );
-
-                          if (cellMatches.length === 0) {
-                            return (
-                              <button
-                                key={day}
-                                type="button"
-                                onClick={() => openSlotModal(day, slot)}
-                                className="flex h-16 items-center justify-center rounded-xl border border-dashed border-ink-primary/15 text-[11px] font-semibold text-ink-muted transition hover:border-brand-primary hover:bg-brand-wash/50 hover:text-brand-text"
-                              >
-                                + Open
-                              </button>
-                            );
-                          }
-
-                          const primary = cellMatches[0];
-                          const isDark = (rowIdx + colIdx) % 2 === 0;
-                          return (
-                            <button
-                              key={day}
-                              type="button"
-                              onClick={() => openSlotModal(day, slot)}
-                              className={`flex h-16 flex-col justify-between rounded-xl p-2 text-left transition hover:opacity-90 ${
-                                isDark
-                                  ? "bg-brand-primary text-brand-on-primary"
-                                  : "bg-brand-wash text-ink-primary"
-                              }`}
-                            >
-                              <div className="flex w-full items-center justify-between gap-1">
-                                <p className="truncate text-[11px] font-bold">
-                                  {primary.studentName}
-                                </p>
-                                {cellMatches.length > 1 && (
-                                  <span className="tabular-nums shrink-0 rounded-full bg-white/25 px-1.5 text-[10px] font-bold">
-                                    +{cellMatches.length - 1}
+              {filteredEnrollments.length === 0 ? (
+                <div className="p-8 text-center text-xs text-ink-muted">
+                  No registrations match the selected filter.
+                </div>
+              ) : (
+                <>
+                  {/* DESKTOP REGISTRATIONS TABLE */}
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-ink-primary/10 bg-brand-wash-soft/60 text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                          <th className="py-2.5 pr-3 pl-4">Student</th>
+                          <th className="px-3 py-2.5">Track &amp; Slot</th>
+                          <th className="px-3 py-2.5">Batch</th>
+                          <th className="px-3 py-2.5">Contact</th>
+                          <th className="px-3 py-2.5">Status</th>
+                          <th className="py-2.5 pr-4 pl-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-ink-primary/10">
+                        {filteredEnrollments.map((enr) => (
+                          <tr
+                            key={enr.id}
+                            onClick={() => setEditingRegistration(enr)}
+                            className="cursor-pointer transition-colors even:bg-brand-tint-alt/50 hover:bg-brand-wash/35"
+                          >
+                            <td className="py-2.5 pr-3 pl-4 align-middle">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold text-ink-primary">
+                                  {enr.studentName}
+                                </span>
+                                {enr.isFreeTrial && (
+                                  <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200/80">
+                                    Trial
                                   </span>
                                 )}
                               </div>
-                              <p
-                                className={`truncate text-[10px] ${
-                                  isDark ? "opacity-80" : "text-brand-text"
-                                }`}
-                              >
-                                {primary.learningMode}
+                              <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+                                {enr.referenceCode}
+                                {enr.city ? ` · ${enr.city}` : ""}
                               </p>
+                            </td>
+                            <td className="px-3 py-2.5 align-middle">
+                              <p className="max-w-[230px] truncate font-medium text-ink-primary">
+                                {enr.courseTitle}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-ink-muted">
+                                {enr.preferredSlot} · {enr.learningMode}
+                              </p>
+                            </td>
+                            <td className="px-3 py-2.5 align-middle">
+                              {enr.batchName ? (
+                                <span className="inline-flex items-center rounded-md bg-brand-wash px-2 py-0.5 text-[11px] font-semibold text-brand-deep">
+                                  {enr.batchName}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center rounded-md border border-dashed border-ink-primary/20 px-2 py-0.5 text-[11px] text-ink-muted">
+                                  Unassigned
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 align-middle">
+                              <p className="font-medium text-ink-primary tabular-nums">
+                                {enr.whatsappPhone}
+                              </p>
+                              {enr.email && (
+                                <p className="mt-0.5 max-w-[170px] truncate text-[11px] text-ink-muted">
+                                  {enr.email}
+                                </p>
+                              )}
+                            </td>
+                            <td
+                              className="px-3 py-2.5 align-middle"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <select
+                                aria-label={`Status for ${enr.studentName}`}
+                                value={enr.status}
+                                onChange={(e) =>
+                                  void updateEnrollment(enr.id, {
+                                    status: e.target.value as
+                                      | "pending"
+                                      | "confirmed"
+                                      | "active"
+                                      | "completed",
+                                  })
+                                }
+                                className={`h-7 cursor-pointer rounded-md border px-2 text-[11px] font-semibold capitalize outline-none transition ${statusSelectTone(
+                                  enr.status
+                                )}`}
+                              >
+                                <option value="pending">pending</option>
+                                <option value="confirmed">confirmed</option>
+                                <option value="active">active</option>
+                                <option value="completed">completed</option>
+                              </select>
+                            </td>
+                            <td
+                              className="py-2.5 pr-4 pl-3 text-right align-middle"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingRegistration(enr)}
+                                  className="inline-flex h-7 items-center gap-1 rounded-md border border-ink-primary/12 bg-white px-2.5 text-[11px] font-medium text-ink-primary transition hover:bg-brand-wash"
+                                >
+                                  <Pencil className="h-3 w-3 text-ink-muted" />
+                                  {enr.batchId ? "Details" : "Assign"}
+                                </button>
+                                <a
+                                  href={buildWhatsAppUrl(
+                                    enr.whatsappPhone.replace(/\D/g, ""),
+                                    `Hello ${enr.studentName}, regarding your Sarah Ann Aari registration ${enr.referenceCode}.`
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={`WhatsApp ${enr.studentName}`}
+                                  title="WhatsApp"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-primary/12 bg-white text-brand-text transition hover:bg-brand-wash"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                </a>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* MOBILE COMPACT LIST */}
+                  <div className="divide-y divide-ink-primary/10 md:hidden">
+                    {filteredEnrollments.map((enr) => (
+                      <div
+                        key={enr.id}
+                        onClick={() => setEditingRegistration(enr)}
+                        className="cursor-pointer space-y-2 px-3 py-3 hover:bg-brand-wash/25 sm:p-3.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-sm font-semibold text-ink-primary">
+                                {enr.studentName}
+                              </p>
+                              {enr.isFreeTrial && (
+                                <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  Trial
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-ink-muted tabular-nums">
+                              {enr.referenceCode} · {enr.whatsappPhone}
+                            </p>
+                          </div>
+                          <select
+                            aria-label={`Status for ${enr.studentName}`}
+                            value={enr.status}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) =>
+                              void updateEnrollment(enr.id, {
+                                status: e.target.value as
+                                  | "pending"
+                                  | "confirmed"
+                                  | "active"
+                                  | "completed",
+                              })
+                            }
+                            className={`h-7 shrink-0 rounded-md border px-2 text-[11px] font-semibold capitalize outline-none ${statusSelectTone(
+                              enr.status
+                            )}`}
+                          >
+                            <option value="pending">pending</option>
+                            <option value="confirmed">confirmed</option>
+                            <option value="active">active</option>
+                            <option value="completed">completed</option>
+                          </select>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                          <span className="truncate">
+                            {enr.courseTitle} · {enr.batchName ?? "Unassigned"}
+                          </span>
+                          <div
+                            className="flex items-center gap-1.5"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setEditingRegistration(enr)}
+                              className="inline-flex h-7 items-center gap-1 rounded-md border border-ink-primary/12 bg-white px-2.5 text-[11px] font-medium text-ink-primary"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              {enr.batchId ? "Details" : "Assign"}
                             </button>
-                          );
-                        })}
+                            <a
+                              href={buildWhatsAppUrl(
+                                enr.whatsappPhone.replace(/\D/g, ""),
+                                `Hello ${enr.studentName}, regarding your Sarah Ann Aari registration ${enr.referenceCode}.`
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`WhatsApp ${enr.studentName}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ink-primary/12 bg-white text-brand-text"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                            </a>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
-            </section>
-
-            {/* ROW 3B: MOBILE AGENDA STACK */}
-            <section className="space-y-3 lg:hidden">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-2xl font-bold text-ink-primary uppercase">
-                  Studio Schedule
-                </h2>
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSlotManagerOpen(true)}
-                    className="inline-flex h-8 items-center gap-1 rounded-full border border-ink-primary/15 bg-white px-3 text-xs font-semibold text-ink-primary"
-                  >
-                    <Settings2 className="h-3.5 w-3.5" />
-                    Slots
-                  </button>
-                  {metrics.activeSlots[0] && (
-                    <button
-                      type="button"
-                      onClick={() => openSlotModal("Mon", metrics.activeSlots[0])}
-                      className="inline-flex h-8 items-center gap-1 rounded-full bg-brand-primary px-3 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Book
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {metrics.enrollments.length === 0 ? (
-                <div className="rounded-2xl border border-ink-primary/10 bg-white p-5 text-xs text-ink-muted">
-                  No registrations yet. Tap Book above to schedule a learner.
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  {metrics.enrollments.slice(0, 5).map((enr) => (
-                    <div
-                      key={enr.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-ink-primary/10 bg-white p-4"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold text-brand-text uppercase">
-                          {enr.preferredSlot} · {enr.learningMode}
-                        </p>
-                        <p className="truncate text-sm font-bold text-ink-primary">
-                          {enr.studentName}
-                        </p>
-                        <p className="truncate text-xs text-ink-muted">{enr.courseTitle}</p>
-                      </div>
-                      <a
-                        href={buildWhatsAppUrl(
-                          enr.whatsappPhone.replace(/\D/g, ""),
-                          `Hello ${enr.studentName}, confirming your ${enr.courseTitle} request (${enr.referenceCode}) at Sarah Ann Aari Studio.`
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-wash text-brand-text"
-                        aria-label={`Message ${enr.studentName} on WhatsApp`}
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                      </a>
-                    </div>
-                  ))}
-                </div>
+                </>
               )}
-            </section>
-          </div>
-        ) : section === "enrollments" ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2">
-                {(["all", "pending", "confirmed", "active", "completed"] as const).map(
-                  (st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setEnrollmentFilter(st)}
-                      className={`h-8 rounded-full px-3.5 text-xs font-semibold capitalize transition ${
-                        enrollmentFilter === st
-                          ? "bg-brand-primary text-brand-on-primary"
-                          : "border border-ink-primary/15 bg-white text-ink-muted"
-                      }`}
-                    >
-                      {st}
-                    </button>
-                  )
-                )}
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSlotManagerOpen(true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
-                >
-                  <Settings2 className="h-3.5 w-3.5" />
-                  Manage Slots
-                </button>
-                {metrics.activeSlots[0] && (
-                  <button
-                    type="button"
-                    onClick={() => openSlotModal("Mon", metrics.activeSlots[0])}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Walk-in
-                  </button>
-                )}
-              </div>
             </div>
-
-            {metrics.enrollments.filter(
-              (e) => enrollmentFilter === "all" || e.status === enrollmentFilter
-            ).length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
-                No registrations match this status.
-              </div>
-            ) : (
-              metrics.enrollments
-                .filter((e) => enrollmentFilter === "all" || e.status === enrollmentFilter)
-                .map((enr) => (
-                  <div
-                    key={enr.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-ink-primary/10 bg-white p-5 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0">
-                      <p className="tabular-nums text-xs font-bold text-brand-text">
-                        {enr.referenceCode} · {enr.isFreeTrial ? "FREE TRIAL" : "BATCH"} ·{" "}
-                        {enr.learningMode}
-                      </p>
-                      <h3 className="mt-1 text-base font-bold text-ink-primary">
-                        {enr.studentName} — {enr.courseTitle}
-                      </h3>
-                      <p className="text-xs text-ink-muted">
-                        WhatsApp: {enr.whatsappPhone} · {enr.preferredSlot}
-                        {enr.city ? ` · ${enr.city}` : ""}
-                        {enr.batchName ? ` · Batch: ${enr.batchName}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingRegistration(enr)}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink-primary/15 px-3.5 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        {enr.batchId ? "Batch & Profile" : "Assign Batch & Fees"}
-                      </button>
-                      <a
-                        href={buildWhatsAppUrl(
-                          enr.whatsappPhone.replace(/\D/g, ""),
-                          `Hello ${enr.studentName}, regarding your Sarah Ann Aari registration ${enr.referenceCode}.`
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-ink-primary/15 px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5 text-brand-text" />
-                        Chat
-                      </a>
-                      <select
-                        value={enr.status}
-                        onChange={(e) =>
-                          void updateEnrollment(enr.id, {
-                            status: e.target.value as
-                              | "pending"
-                              | "confirmed"
-                              | "active"
-                              | "completed",
-                          })
-                        }
-                        className="h-10 shrink-0 rounded-full border border-ink-primary/15 bg-brand-canvas px-4 py-0 text-xs font-semibold leading-none text-ink-primary"
-                      >
-                        <option value="pending">pending</option>
-                        <option value="confirmed">confirmed</option>
-                        <option value="active">active</option>
-                        <option value="completed">completed</option>
-                      </select>
-                    </div>
-                  </div>
-                ))
-            )}
-          </div>
-        ) : section === "batches" ? (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 lg:hidden">
+          );
+        })() : section === "batches" ? (
+          <div className="space-y-3 sm:space-y-5">
+            <div className="flex items-center justify-between gap-3 px-3 pt-3 sm:px-0 sm:pt-0 lg:hidden">
               <p className="text-xs text-ink-muted">Individual batches &amp; seat capacity</p>
               <button
                 type="button"
@@ -1860,12 +2240,12 @@ export function AdminClient({
             </div>
 
             {metrics.batches.length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center text-sm text-ink-muted">
+              <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-8 text-center text-sm text-ink-muted sm:rounded-2xl sm:border sm:p-8">
                 No studio batches created yet. Click <strong>Create Studio Batch</strong> to get
                 started.
               </div>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {metrics.batches.map((b) => {
                   const full = b.enrolledCount >= b.maxCapacity;
                   const pct = Math.min(
@@ -1876,7 +2256,7 @@ export function AdminClient({
                     <Link
                       key={b.id}
                       href={`/admin/batches/${b.id}`}
-                      className="card-lift flex flex-col justify-between rounded-2xl border border-ink-primary/10 bg-white p-5 transition hover:border-brand-primary"
+                      className="card-lift flex flex-col justify-between rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-4 transition hover:border-brand-primary sm:rounded-2xl sm:border sm:p-5"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -1944,8 +2324,8 @@ export function AdminClient({
             onGlobalError={(err) => setError(err)}
           />
         ) : section === "classes" ? (
-          <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3 lg:hidden">
+          <div className="space-y-3 sm:space-y-5">
+            <div className="flex items-center justify-between gap-3 px-3 pt-3 sm:px-0 sm:pt-0 lg:hidden">
               <p className="text-xs text-ink-muted">Tap any card to manage syllabus</p>
               <button
                 type="button"
@@ -1958,16 +2338,16 @@ export function AdminClient({
             </div>
 
             {metrics.courses.length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center text-sm text-ink-muted">
+              <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-8 text-center text-sm text-ink-muted sm:rounded-2xl sm:border sm:p-8">
                 No course tracks yet. Click &ldquo;Add Course Track&rdquo; to create your first
                 course.
               </div>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
                 {metrics.courses.map((course) => (
                   <div
                     key={course.id}
-                    className="card-lift flex flex-col justify-between rounded-2xl border border-ink-primary/10 bg-white p-6 transition hover:border-brand-primary/40"
+                    className="card-lift flex flex-col justify-between rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 transition hover:border-brand-primary/40 sm:rounded-2xl sm:border sm:p-6"
                   >
                     <Link href={`/admin/classes/${course.id}`} className="block">
                       <div className="flex items-center justify-between gap-2 text-xs font-bold">
@@ -2007,22 +2387,29 @@ export function AdminClient({
                       </div>
                     </Link>
 
-                    <div className="mt-4 flex items-center gap-2 border-t border-ink-primary/10 pt-3">
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink-primary/10 pt-3">
+                      <Link
+                        href={`/admin/classes/${course.id}`}
+                        className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-brand-deep px-3 text-xs font-semibold text-white transition hover:bg-brand-darkest"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Manage Syllabus
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setCourseModal({ open: true, item: course })}
-                        className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full border border-ink-primary/15 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+                        className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-ink-primary/15 px-3 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                        Edit Track
+                        Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => void deleteCourse(course)}
-                        className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        className="inline-flex h-8 items-center justify-center rounded-lg border border-red-200 px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        aria-label={`Delete ${course.title}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                        Delete
                       </button>
                     </div>
                   </div>
@@ -2035,7 +2422,7 @@ export function AdminClient({
             const course = metrics.courses.find((c) => c.id === courseId);
             if (!course) {
               return (
-                <div className="rounded-2xl border border-ink-primary/10 bg-white p-8 text-center">
+                <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-8 text-center sm:rounded-2xl sm:border sm:p-8">
                   <p className="text-sm font-semibold text-ink-primary">Course track not found.</p>
                   <Link
                     href="/admin/classes"
@@ -2048,8 +2435,8 @@ export function AdminClient({
             }
             const courseEnrollments = metrics.enrollments.filter((e) => e.courseId === course.id);
             return (
-              <div className="space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-3 sm:space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-3 pt-3 sm:px-0 sm:pt-0">
                   <Link
                     href="/admin/classes"
                     className="inline-flex h-9 items-center rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
@@ -2077,7 +2464,7 @@ export function AdminClient({
                 </div>
 
                 {/* Course Summary Card */}
-                <div className="rounded-2xl border border-ink-primary/10 bg-white p-6">
+                <div className="rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                     <span className="text-brand-text uppercase">{course.level}</span>
                     <span className="tabular-nums text-ink-muted">
@@ -2115,15 +2502,15 @@ export function AdminClient({
                   )}
                 </div>
 
-                {/* Syllabus Modules */}
-                <div className="rounded-2xl border border-ink-primary/10 bg-white p-6">
+                {/* Stitch Syllabus Modules */}
+                <div className="rounded-none border-y border-ink-primary/12 bg-white px-3.5 py-5 shadow-2xs sm:rounded-2xl sm:border sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/10 pb-4">
                     <div>
-                      <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
-                        Syllabus Modules ({course.modules.length})
+                      <h3 className="text-base font-bold text-ink-primary">
+                        Stitch Syllabus ({course.modules.length} modules)
                       </h3>
-                      <p className="text-xs text-ink-muted">
-                        Modules appear inside the class card and Student Portal
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {course.modules.reduce((sum, m) => sum + m.stitchCount, 0)} total stitches · Synced directly with the Student Portal
                       </p>
                     </div>
                     <button
@@ -2135,7 +2522,7 @@ export function AdminClient({
                           nextOrder: course.modules.length + 1,
                         })
                       }
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-deep px-3.5 text-xs font-semibold text-white transition hover:bg-brand-darkest"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add Module
@@ -2143,26 +2530,44 @@ export function AdminClient({
                   </div>
 
                   {course.modules.length === 0 ? (
-                    <p className="py-6 text-center text-xs text-ink-muted">
+                    <p className="py-8 text-center text-xs text-ink-muted">
                       No syllabus modules yet. Click &ldquo;Add Module&rdquo; to create the first one.
                     </p>
                   ) : (
-                    <div className="mt-4 divide-y divide-ink-primary/10">
+                    <div className="mt-3 divide-y divide-ink-primary/8">
                       {course.modules.map((mod) => (
                         <div
                           key={mod.id}
-                          className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+                          className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
                         >
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-ink-primary">
-                              {mod.moduleOrder}. {mod.title}{" "}
-                              <span className="tabular-nums text-xs font-semibold text-brand-text">
-                                ({mod.stitchCount} stitches)
-                              </span>
-                            </p>
-                            <p className="mt-0.5 text-xs text-ink-muted">{mod.description}</p>
+                          <div className="flex min-w-0 items-start gap-3">
+                            <span className="tabular-nums inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-wash text-[11px] font-bold text-brand-text">
+                              M{mod.moduleOrder}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="text-sm font-semibold text-ink-primary">
+                                  {mod.title}
+                                </p>
+                                <span className="tabular-nums rounded-md bg-brand-canvas px-2 py-0.5 text-[10px] font-semibold text-ink-primary">
+                                  {mod.stitchCount} stitches
+                                </span>
+                                {mod.youtubeTutorialUrl && (
+                                  <a
+                                    href={mod.youtubeTutorialUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-0.5 rounded-md bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700 hover:bg-red-100"
+                                  >
+                                    Tutorial
+                                    <ArrowUpRight className="h-2.5 w-2.5" />
+                                  </a>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-ink-muted">{mod.description}</p>
+                            </div>
                           </div>
-                          <div className="flex shrink-0 gap-2">
+                          <div className="flex shrink-0 gap-1.5 pl-11 sm:pl-0">
                             <button
                               type="button"
                               onClick={() =>
@@ -2172,7 +2577,7 @@ export function AdminClient({
                                   nextOrder: mod.moduleOrder,
                                 })
                               }
-                              className="inline-flex h-8 items-center gap-1 rounded-full border border-ink-primary/15 px-3 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-ink-primary/12 bg-white px-2.5 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
                             >
                               <Pencil className="h-3 w-3" />
                               Edit
@@ -2180,7 +2585,7 @@ export function AdminClient({
                             <button
                               type="button"
                               onClick={() => void deleteModule(mod)}
-                              className="inline-flex h-8 items-center gap-1 rounded-full border border-red-200 px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                             >
                               <Trash2 className="h-3 w-3" />
                               Delete
@@ -2193,7 +2598,7 @@ export function AdminClient({
                 </div>
 
                 {/* Enrolled Students for this track */}
-                <div className="rounded-2xl border border-ink-primary/10 bg-white p-6">
+                <div className="rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6">
                   <h3 className="font-display text-2xl font-bold text-ink-primary uppercase">
                     Enrolled Learners ({courseEnrollments.length})
                   </h3>
@@ -2226,9 +2631,9 @@ export function AdminClient({
             );
           })()
         ) : section === "submissions" ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
             {metrics.submissions.length === 0 ? (
-              <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted sm:col-span-2">
+              <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-6 text-sm text-ink-muted sm:col-span-2 sm:rounded-2xl sm:border sm:p-6">
                 No student practice frames uploaded yet.
               </div>
             ) : (
@@ -2241,65 +2646,248 @@ export function AdminClient({
               ))
             )}
           </div>
-        ) : section === "orders" ? (
-          <div className="space-y-8">
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-xs font-bold tracking-wider text-ink-muted uppercase">
-                  Customer Dispatch Queue ({metrics.orders.length})
-                </h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {(["all", "pending", "packed", "shipped", "delivered"] as const).map(
-                    (st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setOrderFilter(st)}
-                        className={`h-8 rounded-full px-3 text-xs font-semibold capitalize ${
-                          orderFilter === st
-                            ? "bg-brand-primary text-brand-on-primary"
-                            : "border border-ink-primary/15 bg-white text-ink-muted"
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    )
-                  )}
+        ) : section === "orders" ? (() => {
+          const orderQuery = deferredOrderSearch.trim().toLowerCase();
+          const filteredOrders = metrics.orders.filter((o) => {
+            if (orderFilter !== "all" && o.courierStatus !== orderFilter) return false;
+            if (!orderQuery) return true;
+            return (searchIndexes.orders.get(o.id) ?? "").includes(orderQuery);
+          });
+          const filteredKits = metrics.kitDispatches.filter((k) => {
+            if (orderFilter !== "all" && k.dispatchStatus !== orderFilter) return false;
+            if (!orderQuery) return true;
+            return (searchIndexes.kits.get(k.id) ?? "").includes(orderQuery);
+          });
+          const statusTabs =
+            ordersTab === "store"
+              ? (["all", "pending", "packed", "shipped", "delivered"] as const)
+              : (["all", "pending", "packed", "handed_over", "shipped", "delivered"] as const);
+
+          return (
+            <div className="overflow-hidden rounded-none border-y border-ink-primary/12 bg-white sm:rounded-2xl sm:border sm:shadow-xs">
+              {/* TOP TAB BAR: STORE ORDERS VS CLASS KIT DISPATCHES */}
+              <div className="flex flex-col gap-3 border-b border-ink-primary/10 bg-white px-3 py-3 sm:px-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    role="tablist"
+                    aria-label="Dispatch stream selector"
+                    className="inline-flex items-center gap-1 rounded-lg border border-ink-primary/10 bg-brand-canvas/60 p-0.5"
+                  >
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={ordersTab === "store"}
+                      onClick={() => {
+                        setOrdersTab("store");
+                        setOrderFilter("all");
+                      }}
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition ${
+                        ordersTab === "store"
+                          ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                          : "font-medium text-ink-muted hover:text-ink-primary"
+                      }`}
+                    >
+                      <span>Store Orders</span>
+                      <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] leading-none font-semibold text-brand-text tabular-nums">
+                        {metrics.orders.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={ordersTab === "kits"}
+                      onClick={() => {
+                        setOrdersTab("kits");
+                        setOrderFilter("all");
+                      }}
+                      className={`inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs transition ${
+                        ordersTab === "kits"
+                          ? "bg-white font-semibold text-ink-primary shadow-2xs"
+                          : "font-medium text-ink-muted hover:text-ink-primary"
+                      }`}
+                    >
+                      <span>Class Kit Dispatches</span>
+                      <span className="rounded bg-brand-wash px-1.5 py-0.5 text-[10px] leading-none font-semibold text-brand-text tabular-nums">
+                        {metrics.kitDispatches.length}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href="/admin/inventory"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/12 bg-white px-3 text-xs font-medium text-ink-primary hover:bg-brand-canvas/60"
+                    >
+                      <Boxes className="h-3.5 w-3.5 text-ink-muted" />
+                      Inventory ({metrics.materials.length})
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setIssueKitOpen(true)}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-primary px-3 text-xs font-semibold text-brand-on-primary shadow-2xs transition hover:bg-brand-hover lg:hidden"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Issue Kit
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {statusTabs.map((st) => {
+                      const active = orderFilter === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setOrderFilter(st)}
+                          className={`h-7 rounded-md px-2.5 text-[11px] capitalize transition ${
+                            active
+                              ? "bg-brand-primary font-semibold text-brand-on-primary"
+                              : "bg-brand-canvas/60 font-medium text-ink-muted hover:text-ink-primary"
+                          }`}
+                        >
+                          {st.replace("_", " ")}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="relative w-full sm:w-56">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                    <input
+                      type="search"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder={
+                        ordersTab === "store"
+                          ? "Search order, customer, tracking..."
+                          : "Search kit, student, batch..."
+                      }
+                      aria-label="Search orders or dispatches"
+                      className="h-8 w-full rounded-lg border border-ink-primary/12 bg-brand-canvas/40 pr-2.5 pl-8 text-xs text-ink-primary placeholder:text-ink-muted/75 focus:border-brand-primary focus:bg-white focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
-              {metrics.orders.filter(
-                (o) => orderFilter === "all" || o.courierStatus === orderFilter
-              ).length === 0 ? (
-                <div className="rounded-2xl border border-ink-primary/10 bg-white p-6 text-sm text-ink-muted">
-                  No material orders match this filter.
+
+              {ordersTab === "store" ? (
+                filteredOrders.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-ink-muted">
+                    No store material orders match this filter.
+                  </div>
+                ) : (
+                  <>
+                    <div className="hidden overflow-x-auto md:block">
+                      <table className="w-full border-collapse text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-ink-primary/10 bg-brand-wash-soft/60 text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                            <th className="py-2.5 pr-3 pl-4">Order &amp; Customer</th>
+                            <th className="px-3 py-2.5">Items</th>
+                            <th className="px-3 py-2.5">Total</th>
+                            <th className="px-3 py-2.5">Status</th>
+                            <th className="px-3 py-2.5">Courier &amp; Tracking</th>
+                            <th className="py-2.5 pr-4 pl-3 text-right">Save</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-ink-primary/10">
+                          {filteredOrders.map((ord) => (
+                            <OrderTableRow key={ord.id} order={ord} onUpdate={updateOrder} />
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="divide-y divide-ink-primary/10 md:hidden">
+                      {filteredOrders.map((ord) => (
+                        <OrderAdminCard key={ord.id} order={ord} onUpdate={updateOrder} />
+                      ))}
+                    </div>
+                  </>
+                )
+              ) : filteredKits.length === 0 ? (
+                <div className="p-8 text-center text-xs text-ink-muted">
+                  No student class kit dispatches yet. Use <strong>Issue Class Kit</strong> or issue
+                  directly from a student batch roster.
                 </div>
               ) : (
-                metrics.orders
-                  .filter((o) => orderFilter === "all" || o.courierStatus === orderFilter)
-                  .map((ord) => (
-                    <OrderAdminCard key={ord.id} order={ord} onUpdate={updateOrder} />
-                  ))
+                <>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-ink-primary/10 bg-brand-wash-soft/60 text-[10px] font-bold tracking-wider text-ink-muted uppercase">
+                          <th className="py-2.5 pr-3 pl-4">Dispatch &amp; Student</th>
+                          <th className="px-3 py-2.5">Class Kit &amp; Batch</th>
+                          <th className="px-3 py-2.5">Delivery</th>
+                          <th className="px-3 py-2.5">Status</th>
+                          <th className="px-3 py-2.5">Tracking ID</th>
+                          <th className="py-2.5 pr-4 pl-3 text-right">Save</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-ink-primary/10">
+                        {filteredKits.map((kd) => (
+                          <KitDispatchTableRow
+                            key={kd.id}
+                            dispatch={kd}
+                            onUpdate={updateKitDispatch}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="divide-y divide-ink-primary/10 md:hidden">
+                    {filteredKits.map((kd) => (
+                      <KitDispatchMobileCard
+                        key={kd.id}
+                        dispatch={kd}
+                        onUpdate={updateKitDispatch}
+                      />
+                    ))}
+                  </div>
+                </>
               )}
             </div>
+          );
+        })() : section === "inventory" ? (() => {
+          const invQ = deferredInventorySearch.trim().toLowerCase();
+          const filteredMaterials = metrics.materials.filter((m) => {
+            if (!invQ) return true;
+            return (searchIndexes.materials.get(m.id) ?? "").includes(invQ);
+          });
 
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xs font-bold tracking-wider text-ink-muted uppercase">
-                  Store Inventory ({metrics.materials.length})
-                </h2>
-                <div className="flex flex-wrap gap-2">
+          return (
+            <div className="space-y-3 sm:space-y-4">
+              <div className="flex flex-col gap-2.5 border-y border-ink-primary/10 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:rounded-2xl sm:border sm:px-4">
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+                  <input
+                    type="search"
+                    value={inventorySearch}
+                    onChange={(e) => setInventorySearch(e.target.value)}
+                    placeholder="Search kit, thread, category..."
+                    aria-label="Search inventory"
+                    className="h-8 w-full rounded-lg border border-ink-primary/12 bg-brand-canvas/40 pr-2.5 pl-8 text-xs text-ink-primary placeholder:text-ink-muted/75 focus:border-brand-primary focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/admin/orders"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/12 bg-white px-3 text-xs font-medium text-ink-primary hover:bg-brand-canvas/60"
+                  >
+                    <Truck className="h-3.5 w-3.5 text-ink-muted" />
+                    Orders &amp; Kits
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setCategoryScopeModal("material")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-ink-primary/15 bg-white px-4 text-xs font-semibold text-ink-primary hover:bg-brand-wash"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-primary/12 bg-white px-3 text-xs font-medium text-ink-primary hover:bg-brand-wash"
                   >
-                    <Settings2 className="h-3.5 w-3.5" />
+                    <Settings2 className="h-3.5 w-3.5 text-ink-muted" />
                     Manage Categories
                   </button>
                   <button
                     type="button"
                     onClick={() => setMaterialModal({ open: true, item: null })}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand-primary px-4 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover lg:hidden"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-primary px-3 text-xs font-semibold text-brand-on-primary transition hover:bg-brand-hover lg:hidden"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Material
@@ -2307,24 +2895,30 @@ export function AdminClient({
                 </div>
               </div>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                {metrics.materials.map((mat) => (
-                  <MaterialStockCard
-                    key={mat.id}
-                    material={mat}
-                    onSave={updateMaterialStock}
-                    onEdit={() => setMaterialModal({ open: true, item: mat })}
-                    onDelete={() => void deleteMaterial(mat)}
-                  />
-                ))}
-              </div>
+              {filteredMaterials.length === 0 ? (
+                <div className="rounded-none border-y border-ink-primary/10 bg-white px-4 py-8 text-center text-xs text-ink-muted sm:rounded-2xl sm:border">
+                  No store inventory items match your search.
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+                  {filteredMaterials.map((mat) => (
+                    <MaterialStockCard
+                      key={mat.id}
+                      material={mat}
+                      onSave={updateMaterialStock}
+                      onEdit={() => setMaterialModal({ open: true, item: mat })}
+                      onDelete={() => void deleteMaterial(mat)}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
+          );
+        })() : (
+          <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
             <form
               onSubmit={publishPortfolio}
-              className="space-y-3 self-start rounded-2xl border border-ink-primary/10 bg-white p-6 lg:col-span-5"
+              className="space-y-3 self-start rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-5 sm:rounded-2xl sm:border sm:p-6 lg:col-span-5"
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-2xl font-bold text-ink-primary uppercase">
@@ -2406,11 +3000,11 @@ export function AdminClient({
               </button>
             </form>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:col-span-7">
               {metrics.portfolio.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-ink-primary/10 bg-white"
+                  className="flex flex-col justify-between overflow-hidden rounded-none border-y border-ink-primary/10 bg-white sm:rounded-2xl sm:border"
                 >
                   <div>
                     <img
@@ -2681,6 +3275,19 @@ export function AdminClient({
         />
       )}
 
+      {issueKitOpen && (
+        <IssueKitModal
+          enrollments={metrics.enrollments}
+          materials={metrics.materials}
+          onClose={() => setIssueKitOpen(false)}
+          onCreated={async (msg) => {
+            setIssueKitOpen(false);
+            await handleReloadWithMsg(msg);
+          }}
+          onError={(err) => setError(err)}
+        />
+      )}
+
       {slotModal && (
         <ModalShell
           subtitle={`${slotModal.day} · ${slotModal.slot.label}`}
@@ -2887,60 +3494,116 @@ function PipelineColumn({
   emptyText,
   items,
   href,
+  tone = "brand",
+  linkLabel = "Open list",
 }: {
   title: string;
   count: number;
   emptyText: string;
-  items: Array<{ id: string; badge: string; title: string; sub: string; done: boolean }>;
+  items: Array<{
+    id: string;
+    badge: string;
+    title: string;
+    sub: string;
+    done: boolean;
+    rightMeta?: string;
+    rightMetaTone?: "normal" | "warn";
+    itemHref?: string;
+  }>;
   href: string;
+  tone?: "amber" | "emerald" | "blue" | "brand";
+  linkLabel?: string;
 }) {
+  const dotClass =
+    tone === "amber"
+      ? "bg-amber-500"
+      : tone === "emerald"
+        ? "bg-emerald-500"
+        : tone === "blue"
+          ? "bg-sky-500"
+          : "bg-brand-primary";
+
+  const remaining = Math.max(0, count - items.length);
+
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-ink-primary/10 bg-white p-4">
+    <div className="flex flex-col justify-between rounded-none border-y border-ink-primary/12 bg-white px-3.5 py-4 shadow-2xs sm:rounded-2xl sm:border sm:p-4">
       <div>
-        <div className="flex items-center justify-between pb-3">
-          <h3 className="text-sm font-bold text-ink-primary">{title}</h3>
-          <span className="tabular-nums rounded-full bg-brand-canvas px-2.5 py-0.5 text-xs font-bold text-brand-text">
+        <div className="flex items-center justify-between border-b border-ink-primary/8 pb-2.5">
+          <div className="flex items-center gap-2">
+            <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+            <h3 className="text-xs font-bold tracking-wide text-ink-primary uppercase">
+              {title}
+            </h3>
+          </div>
+          <span className="tabular-nums rounded-md bg-brand-canvas px-2 py-0.5 text-[11px] font-bold text-ink-primary">
             {count}
           </span>
         </div>
 
         {items.length === 0 ? (
-          <p className="py-6 text-center text-xs text-ink-muted">{emptyText}</p>
+          <p className="py-7 text-center text-xs text-ink-muted">{emptyText}</p>
         ) : (
-          <div className="space-y-2.5">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2.5 rounded-xl bg-brand-canvas p-2.5"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary text-[10px] font-bold text-brand-on-primary">
-                    {item.badge}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-ink-primary">
-                      {item.title}
-                    </p>
-                    <p className="truncate text-[11px] text-ink-muted">{item.sub}</p>
+          <div className="mt-2.5 space-y-2">
+            {items.map((item) => {
+              const rowClass =
+                "flex items-center justify-between gap-2.5 rounded-lg border border-ink-primary/8 bg-brand-canvas/45 px-2.5 py-2 transition hover:border-brand-primary/30 hover:bg-brand-wash/35";
+              const inner = (
+                <>
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-white text-[10px] font-bold text-brand-text shadow-2xs ring-1 ring-ink-primary/10">
+                      {item.badge}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-ink-primary">
+                        {item.title}
+                      </p>
+                      <p className="truncate text-[11px] text-ink-muted">{item.sub}</p>
+                    </div>
                   </div>
+                  {item.rightMeta ? (
+                    <span
+                      className={`tabular-nums shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                        item.rightMetaTone === "warn"
+                          ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+                          : "bg-white text-ink-primary ring-1 ring-ink-primary/10"
+                      }`}
+                    >
+                      {item.rightMeta}
+                    </span>
+                  ) : item.done ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                  )}
+                </>
+              );
+
+              return item.itemHref ? (
+                <Link key={item.id} href={item.itemHref} className={rowClass}>
+                  {inner}
+                </Link>
+              ) : (
+                <div key={item.id} className={rowClass}>
+                  {inner}
                 </div>
-                {item.done ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-text" />
-                ) : (
-                  <Clock className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
 
-      <Link
-        href={href}
-        className="mt-3 text-left text-xs font-semibold text-brand-text hover:underline"
-      >
-        Open list →
-      </Link>
+      <div className="mt-3 flex items-center justify-between border-t border-ink-primary/8 pt-2.5 text-[11px]">
+        <span className="text-ink-muted">
+          {remaining > 0 ? `+${remaining} more` : items.length > 0 ? `Showing all ${items.length}` : ""}
+        </span>
+        <Link
+          href={href}
+          className="inline-flex items-center gap-0.5 font-semibold text-brand-text hover:underline"
+        >
+          {linkLabel}
+          <ArrowUpRight className="h-3 w-3" />
+        </Link>
+      </div>
     </div>
   );
 }
@@ -2954,7 +3617,7 @@ function SubmissionReviewCard({
 }) {
   const [feedback, setFeedback] = useState(submission.instructorFeedback ?? "");
   return (
-    <div className="rounded-2xl border border-ink-primary/10 bg-white p-5">
+    <div className="min-w-0 rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-4 sm:rounded-2xl sm:border sm:p-5">
       <div className="flex items-center justify-between text-xs font-bold">
         <span className="text-brand-text">{submission.studentName}</span>
         <span className="rounded-full bg-brand-canvas px-2.5 py-0.5 text-[11px] uppercase text-ink-primary">
@@ -3007,6 +3670,246 @@ function SubmissionReviewCard({
   );
 }
 
+function OrderTableRow({
+  order,
+  onUpdate,
+}: {
+  order: AdminOverviewResponse["orders"][number];
+  onUpdate: (
+    id: number,
+    courierStatus: "pending" | "packed" | "shipped" | "delivered",
+    trackingNumber: string,
+    courierPartner?: string
+  ) => Promise<void>;
+}) {
+  const [status, setStatus] = useState(order.courierStatus);
+  const [tracking, setTracking] = useState(order.trackingNumber ?? "");
+  const [partner, setPartner] = useState(order.courierPartner ?? "");
+
+  return (
+    <tr className="transition-colors even:bg-brand-tint-alt/50 hover:bg-brand-wash/25">
+      <td className="py-2.5 pr-3 pl-4 align-middle">
+        <p className="font-semibold text-ink-primary">{order.customerName}</p>
+        <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+          {order.orderCode} · {order.whatsappPhone} · {order.pincode}
+        </p>
+      </td>
+      <td className="max-w-[230px] px-3 py-2.5 align-middle text-[11px] text-ink-muted">
+        <p className="line-clamp-2">
+          {order.items.map((it) => `${it.materialName} ×${it.quantity}`).join(", ")}
+        </p>
+      </td>
+      <td className="px-3 py-2.5 align-middle font-bold text-ink-primary tabular-nums">
+        ₹{order.totalInr.toLocaleString("en-IN")}
+      </td>
+      <td className="px-3 py-2.5 align-middle">
+        <select
+          value={status}
+          onChange={(e) =>
+            setStatus(e.target.value as "pending" | "packed" | "shipped" | "delivered")
+          }
+          className="h-7 rounded-md border border-ink-primary/15 bg-brand-canvas/60 px-2 text-[11px] font-semibold capitalize outline-none"
+        >
+          <option value="pending">pending</option>
+          <option value="packed">packed</option>
+          <option value="shipped">shipped</option>
+          <option value="delivered">delivered</option>
+        </select>
+      </td>
+      <td className="px-3 py-2.5 align-middle">
+        <div className="flex items-center gap-1.5">
+          <input
+            value={partner}
+            onChange={(e) => setPartner(e.target.value)}
+            placeholder="Courier"
+            className="h-7 w-24 rounded-md border border-ink-primary/15 px-2 text-[11px] outline-none focus:border-brand-primary"
+          />
+          <input
+            value={tracking}
+            onChange={(e) => setTracking(e.target.value)}
+            placeholder="Tracking ID"
+            className="h-7 w-28 rounded-md border border-ink-primary/15 px-2 text-[11px] outline-none focus:border-brand-primary"
+          />
+        </div>
+      </td>
+      <td className="py-2.5 pr-4 pl-3 text-right align-middle">
+        <button
+          type="button"
+          onClick={() => void onUpdate(order.id, status, tracking, partner)}
+          className="h-7 rounded-md bg-brand-primary px-3 text-[11px] font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+        >
+          Save
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function KitDispatchTableRow({
+  dispatch,
+  onUpdate,
+}: {
+  dispatch: NonNullable<AdminOverviewResponse["kitDispatches"]>[number];
+  onUpdate: (
+    id: number,
+    payload: {
+      dispatchStatus: "pending" | "packed" | "handed_over" | "shipped" | "delivered";
+      courierPartner?: string;
+      trackingNumber?: string;
+    }
+  ) => Promise<void>;
+}) {
+  const [status, setStatus] = useState(dispatch.dispatchStatus);
+  const [partner, setPartner] = useState(dispatch.courierPartner ?? "");
+  const [tracking, setTracking] = useState(dispatch.trackingNumber ?? "");
+
+  return (
+    <tr className="transition-colors even:bg-brand-tint-alt/50 hover:bg-brand-wash/25">
+      <td className="py-2.5 pr-3 pl-4 align-middle">
+        <p className="font-semibold text-ink-primary">{dispatch.recipientName}</p>
+        <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
+          {dispatch.dispatchCode} · {dispatch.enrollmentRef || dispatch.whatsappPhone}
+        </p>
+      </td>
+      <td className="px-3 py-2.5 align-middle">
+        <p className="max-w-[220px] truncate font-medium text-ink-primary">{dispatch.kitTitle}</p>
+        <p className="mt-0.5 text-[11px] text-ink-muted">
+          {dispatch.batchName ?? dispatch.courseTitle}
+          {dispatch.stockDeducted ? " · Stock deducted" : ""}
+        </p>
+      </td>
+      <td className="px-3 py-2.5 align-middle">
+        <span className="rounded-md bg-brand-wash px-2 py-0.5 text-[11px] font-semibold text-brand-deep">
+          {dispatch.deliveryMode === "studio_handover" ? "Studio Handover" : "Courier"}
+        </span>
+        {dispatch.pincode && (
+          <p className="mt-0.5 text-[11px] text-ink-muted tabular-nums">{dispatch.pincode}</p>
+        )}
+      </td>
+      <td className="px-3 py-2.5 align-middle">
+        <select
+          value={status}
+          onChange={(e) =>
+            setStatus(
+              e.target.value as "pending" | "packed" | "handed_over" | "shipped" | "delivered"
+            )
+          }
+          className="h-7 rounded-md border border-ink-primary/15 bg-brand-canvas/60 px-2 text-[11px] font-semibold capitalize outline-none"
+        >
+          <option value="pending">pending</option>
+          <option value="packed">packed</option>
+          <option value="handed_over">handed over</option>
+          <option value="shipped">shipped</option>
+          <option value="delivered">delivered</option>
+        </select>
+      </td>
+      <td className="px-3 py-2.5 align-middle">
+        <div className="flex items-center gap-1.5">
+          <input
+            value={partner}
+            onChange={(e) => setPartner(e.target.value)}
+            placeholder="Courier"
+            className="h-7 w-24 rounded-md border border-ink-primary/15 px-2 text-[11px] outline-none focus:border-brand-primary"
+          />
+          <input
+            value={tracking}
+            onChange={(e) => setTracking(e.target.value)}
+            placeholder="Tracking ID"
+            className="h-7 w-28 rounded-md border border-ink-primary/15 px-2 text-[11px] outline-none focus:border-brand-primary"
+          />
+        </div>
+      </td>
+      <td className="py-2.5 pr-4 pl-3 text-right align-middle">
+        <button
+          type="button"
+          onClick={() =>
+            void onUpdate(dispatch.id, {
+              dispatchStatus: status,
+              courierPartner: partner,
+              trackingNumber: tracking,
+            })
+          }
+          className="h-7 rounded-md bg-brand-primary px-3 text-[11px] font-semibold text-brand-on-primary transition hover:bg-brand-hover"
+        >
+          Save
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function KitDispatchMobileCard({
+  dispatch,
+  onUpdate,
+}: {
+  dispatch: NonNullable<AdminOverviewResponse["kitDispatches"]>[number];
+  onUpdate: (
+    id: number,
+    payload: {
+      dispatchStatus: "pending" | "packed" | "handed_over" | "shipped" | "delivered";
+      courierPartner?: string;
+      trackingNumber?: string;
+    }
+  ) => Promise<void>;
+}) {
+  const [status, setStatus] = useState(dispatch.dispatchStatus);
+  const [tracking, setTracking] = useState(dispatch.trackingNumber ?? "");
+
+  return (
+    <div className="space-y-2.5 px-3 py-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-brand-text tabular-nums">
+            {dispatch.dispatchCode} ·{" "}
+            {dispatch.deliveryMode === "studio_handover" ? "Studio Handover" : "Courier"}
+          </p>
+          <p className="truncate text-sm font-semibold text-ink-primary">
+            {dispatch.recipientName}
+          </p>
+          <p className="truncate text-[11px] text-ink-muted">
+            {dispatch.kitTitle} · {dispatch.batchName ?? dispatch.courseTitle}
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <input
+          value={tracking}
+          onChange={(e) => setTracking(e.target.value)}
+          placeholder="Tracking ID"
+          className="h-8 min-w-0 flex-1 rounded-lg border border-ink-primary/15 px-2.5 text-xs outline-none focus:border-brand-primary"
+        />
+        <select
+          value={status}
+          onChange={(e) =>
+            setStatus(
+              e.target.value as "pending" | "packed" | "handed_over" | "shipped" | "delivered"
+            )
+          }
+          className="h-8 rounded-lg border border-ink-primary/15 bg-brand-canvas/60 px-2 text-xs font-semibold capitalize"
+        >
+          <option value="pending">pending</option>
+          <option value="packed">packed</option>
+          <option value="handed_over">handed over</option>
+          <option value="shipped">shipped</option>
+          <option value="delivered">delivered</option>
+        </select>
+        <button
+          type="button"
+          onClick={() =>
+            void onUpdate(dispatch.id, {
+              dispatchStatus: status,
+              trackingNumber: tracking,
+            })
+          }
+          className="h-8 rounded-lg bg-brand-primary px-3 text-xs font-semibold text-brand-on-primary"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function OrderAdminCard({
   order,
   onUpdate,
@@ -3015,14 +3918,15 @@ function OrderAdminCard({
   onUpdate: (
     id: number,
     courierStatus: "pending" | "packed" | "shipped" | "delivered",
-    trackingNumber: string
+    trackingNumber: string,
+    courierPartner?: string
   ) => Promise<void>;
 }) {
   const [status, setStatus] = useState(order.courierStatus);
   const [tracking, setTracking] = useState(order.trackingNumber ?? "");
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-ink-primary/10 bg-white p-5 sm:flex-row sm:items-center">
-      <div>
+    <div className="flex min-w-0 flex-col justify-between gap-3 rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-4 sm:flex-row sm:items-center sm:rounded-2xl sm:border sm:p-5">
+      <div className="min-w-0">
         <p className="tabular-nums text-xs font-bold text-brand-text">
           {order.orderCode} · ₹{order.totalInr.toLocaleString("en-IN")} · Pincode {order.pincode}
         </p>
@@ -3084,8 +3988,8 @@ function MaterialStockCard({
   }, [material.stockQty, material.priceInr]);
 
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-ink-primary/10 bg-white p-4">
-      <div className="flex items-start gap-3">
+    <div className="flex min-w-0 flex-col justify-between gap-3 rounded-none border-y border-ink-primary/10 bg-white px-3.5 py-4 sm:rounded-2xl sm:border sm:p-4">
+      <div className="flex min-w-0 items-start gap-3">
         <img
           src={material.imageUrl}
           alt={material.name}
@@ -3099,20 +4003,20 @@ function MaterialStockCard({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink-primary/10 pt-3">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <input
             type="number"
             value={priceInr}
             onChange={(e) => setPriceInr(Number(e.target.value))}
             aria-label="Price INR"
-            className="tabular-nums h-8 w-20 rounded-xl border border-ink-primary/15 px-2 text-xs"
+            className="tabular-nums h-8 w-18 rounded-xl border border-ink-primary/15 px-2 text-xs sm:w-20"
           />
           <input
             type="number"
             value={stockQty}
             onChange={(e) => setStockQty(Number(e.target.value))}
             aria-label="Stock quantity"
-            className="tabular-nums h-8 w-16 rounded-xl border border-ink-primary/15 px-2 text-xs"
+            className="tabular-nums h-8 w-14 rounded-xl border border-ink-primary/15 px-2 text-xs sm:w-16"
           />
           <button
             type="button"
