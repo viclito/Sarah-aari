@@ -23,16 +23,16 @@ export function FestivalCornerArt({
 function ChristmasDecor() {
   return (
     <>
-      <div className="fixed bottom-0 left-1 z-20 hidden items-end gap-0.5 opacity-90 xl:left-3 xl:flex">
-        <ChristmasTreeSvg className="h-28 w-20 sm:h-36 sm:w-28 lg:h-40 lg:w-30" lightsOffset={0} />
+      <div className="pointer-events-none fixed bottom-0 -left-2 z-10 hidden items-end gap-0.5 opacity-90 xl:flex">
+        <ChristmasTreeSvg className="h-24 w-[72px] lg:h-28 lg:w-20" lightsOffset={0} />
         <ChristmasTreeSvg
           compact
-          className="hidden h-22 w-16 sm:block lg:h-26 lg:w-20"
+          className="hidden h-20 w-14 2xl:block"
           lightsOffset={1}
         />
       </div>
-      <div className="fixed bottom-12 right-1 z-20 hidden items-end gap-1 opacity-90 xl:bottom-0 xl:right-3 xl:flex">
-        <ChristmasTreeSvg className="h-30 w-24 lg:h-36 lg:w-28" lightsOffset={2} />
+      <div className="pointer-events-none fixed bottom-0 -right-2 z-10 hidden items-end gap-1 opacity-90 xl:flex">
+        <ChristmasTreeSvg className="h-24 w-[72px] lg:h-28 lg:w-20" lightsOffset={2} />
       </div>
     </>
   );
